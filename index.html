@@ -118,6 +118,12 @@ table.est tr.town td:first-child{padding-left:28px}
 table.est tr.town a{color:var(--fg);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 table.est td.cheaper{color:var(--good);font-weight:700}
 table.est td.pricier{color:var(--sun)}
+.vote.compact{gap:4px;flex-wrap:nowrap}
+.vote.compact button{padding:2px 7px;font-size:14px;line-height:1.3;border-width:1.5px}
+table.est td.pts{font-family:var(--display);color:var(--muted)}
+table.est td.pts.has{color:var(--accent)}
+table.est{min-width:940px}
+table.est th:first-child,table.est td:first-child{position:sticky;left:0;z-index:1;background:var(--panel);box-shadow:2px 0 0 var(--line)}
 table.est .ns{color:var(--good);font-weight:700}
 td.over{color:var(--bad);font-weight:700}
 td.maybe{color:var(--sun);font-weight:700}
@@ -271,7 +277,7 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
     <div class="panel" style="display:grid;gap:10px;margin-top:8px">
       <h3 style="font-family:var(--display);font-weight:400;font-size:21px">Trip estimates: the summary</h3>
       <div class="est-wrap"><table class="est" id="est"></table></div>
-      <p class="note">Flight time is one way, including a connection where needed. Small towns (↳) use the same airport as their hub, then the drive shown. House share is a fifth of 4 nights with taxes; per person adds the cheapest to priciest flight in the group. Green means cheaper than the hub, gold means pricier. Town house prices are rough estimates relative to the hub, so check the Airbnb links.</p>
+      <p class="note">Flight time is one way, including a connection where needed. Small towns (↳) use the same airport as their hub, then the drive shown. House share is a fifth of 4 nights with taxes; per person adds the cheapest to priciest flight in the group. Green means cheaper than the hub, gold means pricier. Vote on any row: 😍 love it (2 pts), 👍 I'd go (1 pt), 🙅 pass. Town house prices are rough estimates relative to the hub, so check the Airbnb links.</p>
     </div>
     <p class="note">Prices are rough ranges for planning, not live quotes. House prices come from checking 5-bedroom pool-house listings in November 2026 and include an estimate for Mexican taxes and cleaning fees. Flights are round-trip economy. Use the Flights and Airbnb links to see real prices for the weekend you picked. Nonstop routes change by season, so check them there as well.</p>
   </section>
@@ -296,7 +302,7 @@ window.FIREBASE_CONFIG = {
 const HOMES={PDX:"Portland",EUG:"Eugene",BOS:"Boston"};
 const AIRLINES=["Alaska","Delta","United","American","Southwest","JetBlue","Volaris","Aeroméxico"];
 const openPrefs=new Set();
-let showNear=false;try{showNear=localStorage.getItem("trip-near")==="1"}catch(e){}
+let showNear=true;try{showNear=localStorage.getItem("trip-near")!=="0"}catch(e){}
 const COLORS=["#e6337a","#0e9f9b","#e89a00","#7b4bd1","#2f80d1"];
 const DEFAULT_PEOPLE=[
   {id:"p1",name:"Friend 1",home:"PDX"},{id:"p2",name:"Friend 2",home:"PDX"},
@@ -583,13 +589,30 @@ function houseLabel(){
   const f=FEATURES.filter(x=>house[x.k]&&["pool","hottub","beach"].includes(x.k)).map(x=>x.label.split(" /")[0].toLowerCase());
   return house.beds+"+ BR"+(f.length?", "+f.join(", "):"");
 }
+// town vote id: "<hub id>:<town Airbnb slug>"
+function townId(d,x){return d.id+":"+x[3].toLowerCase()}
+function scoreOf(id){let s=0,c=0;people.forEach(p=>{const v=p.votes?.[id];if(v!=null){s+=v;c++}});return {s,c}}
+function votersText(id){const parts=people.filter(q=>q.votes?.[id]!=null).map(q=>(q.name||"?")+": "+["pass","would go","love"][q.votes[id]]);return parts.join(" · ")}
+function voteButtons(id,compact){
+  const vote=document.createElement("div");vote.className="vote"+(compact?" compact":"");const p=meP();
+  [["v2",2,"😍","Love it"],["v1",1,"👍","I'd go"],["v0",0,"🙅","Pass"]].forEach(([cls,val,em,lab])=>{
+    const bt=document.createElement("button");bt.className=cls;bt.textContent=compact?em:em+" "+lab;bt.setAttribute("aria-label",lab);
+    bt.setAttribute("aria-pressed",p&&p.votes?.[id]===val?"true":"false");bt.disabled=!p;bt.title=p?lab:"Tap your card above first";
+    bt.addEventListener("click",()=>{const q=meP();if(!q)return;q.votes=Object.assign({},q.votes);if(q.votes[id]===val)delete q.votes[id];else q.votes[id]=val;if(val===2)confetti(bt);save(q,{votes:q.votes},0);renderDests()});
+    vote.append(bt)});
+  return vote;
+}
 function voteScore(d){let s=0,c=0;people.forEach(p=>{const v=p.votes?.[d.id];if(v!=null){s+=v;c++}});return {s,c}}
 function houseShare(d,w,pf){const st=stayFor(d,w,pf);return [Math.round(st[0]*feesFor(d)*4/5/10)*10,Math.round(st[1]*feesFor(d)*4/5/10)*10]}
 function groupCost(d,w,pf){const c=people.map(p=>costFor(d,p,w,pf));return [Math.min(...c.map(x=>x[0])),Math.max(...c.map(x=>x[1]))]}
+function addVoteCells(tr,id){
+  const sc=scoreOf(id),pt=document.createElement("td");pt.className="pts";pt.textContent=sc.c?sc.s+" pts":"–";pt.title=votersText(id);if(sc.s>0)pt.classList.add("has");tr.append(pt);
+  const vc=document.createElement("td");vc.append(voteButtons(id,true));tr.append(vc);
+}
 function renderEstimates(w){
   const t=$("est");t.textContent="";
   const homes=[...new Set(people.map(p=>p.home))].sort((a,b)=>Object.keys(HOMES).indexOf(a)-Object.keys(HOMES).indexOf(b));
-  const hr=document.createElement("tr");["Destination",...homes.map(h=>"From "+h),"Drive from hub","House share","Per person"].forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th)});t.append(hr);
+  const hr=document.createElement("tr");["Destination",...homes.map(h=>"From "+h),"Drive from hub","House share","Per person","Points","Your vote"].forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th)});t.append(hr);
   const money=(a)=>"$"+a[0].toLocaleString()+"–"+a[1].toLocaleString();
   const rows=DESTS.map((d,i)=>{const g=groupCost(d,w);return {d,i,lo:g[0],hi:g[1]}}).sort((a,b)=>a.lo-b.lo);
   rows.forEach(r=>{const d=r.d,col="var(--p"+(r.i%6+1)+")";
@@ -598,17 +621,17 @@ function renderEstimates(w){
     homes.forEach(h=>{const td=document.createElement("td");const tx=timeText(d,h);td.textContent=tx.replace(" · "," ");if(tx.includes("nonstop"))td.className="ns";tr.append(td)});
     const dv=document.createElement("td");dv.className="muted";dv.textContent="Hub";tr.append(dv);
     const hs=document.createElement("td");hs.className="mono";hs.textContent=money(houseShare(d,w));tr.append(hs);
-    const c=document.createElement("td");c.className="mono";c.textContent=money([r.lo,r.hi]);tr.append(c);t.append(tr);
+    const c=document.createElement("td");c.className="mono";c.textContent=money([r.lo,r.hi]);tr.append(c);addVoteCells(tr,d.id);t.append(tr);
     (d.near||[]).map(x=>({x,g:groupCost(d,w,x[4])})).sort((a,b)=>a.g[0]-b.g[0]).forEach(({x,g})=>{
       const [nm,dist,vibe,sl,pf]=x;const tr=document.createElement("tr");tr.className="town";
       const n=document.createElement("td");const a=document.createElement("a");a.href=airbnbUrl(d,w,sl);a.target="_blank";a.rel="noopener";a.textContent=nm;a.title=vibe;
       n.append(document.createTextNode("↳ "),a);tr.append(n);
-      const fl=document.createElement("td");fl.colSpan=homes.length;fl.className="muted";fl.textContent="Same flights as "+d.name.split(" +")[0];tr.append(fl);
+      const fl=document.createElement("td");fl.colSpan=homes.length;fl.className="muted";fl.textContent="Same flights as hub";tr.append(fl);
       const dv=document.createElement("td");dv.textContent=dist;tr.append(dv);
       const hs=document.createElement("td");hs.className="mono";hs.textContent=money(houseShare(d,w,pf));tr.append(hs);
       const c=document.createElement("td");c.className="mono";c.textContent=money(g);
       if(pf<.95){c.classList.add("cheaper");c.title="Cheaper than "+d.name}else if(pf>1.05){c.classList.add("pricier");c.title="Pricier than "+d.name}
-      tr.append(c);t.append(tr)});
+      tr.append(c);addVoteCells(tr,townId(d,x));t.append(tr)});
   });
 }
 function renderDests(){
@@ -663,16 +686,9 @@ function renderDests(){
       const extra=(p.nonstop?" nonstop":"")+(p.airline?" on "+p.airline:"");
       a("Flights "+p.home+"→"+d.air+(p.airline?" · "+p.airline:"")+(p.nonstop?" · nonstop":""),"https://www.google.com/travel/flights?q="+encodeURIComponent("Flights from "+p.home+" to "+d.air+" on "+w.start+" returning "+w.end+extra))});
     // vote
-    const vote=document.createElement("div");vote.className="vote";
-    const p=meP();
-    [["v2",2,"😍 Love it"],["v1",1,"👍 I'd go"],["v0",0,"🙅 Pass"]].forEach(([cls,val,lab])=>{
-      const bt=document.createElement("button");bt.className=cls;bt.textContent=lab;bt.setAttribute("aria-pressed",p&&p.votes?.[d.id]===val?"true":"false");
-      bt.disabled=!p;bt.title=p?"":"Tap your card above first";
-      bt.addEventListener("click",()=>{const q=meP();if(!q)return;q.votes=Object.assign({},q.votes);if(q.votes[d.id]===val)delete q.votes[d.id];else q.votes[d.id]=val;if(val===2)confetti(bt);save(q,{votes:q.votes},0);renderDests()});
-      vote.append(bt)});
+    const vote=voteButtons(d.id,false);
     const voters=document.createElement("span");voters.className="voters";
-    const parts=people.filter(q=>q.votes?.[d.id]!=null).map(q=>(q.name||"?")+": "+["pass","would go","love"][q.votes[d.id]]);
-    voters.textContent=parts.length?parts.join(" · "):"No votes yet";
+    voters.textContent=votersText(d.id)||"No votes yet";
     const arr=document.createElement("p");arr.className="arrive";arr.textContent="🚐 On arrival: "+d.arrive;let nearEl=null;
     if(showNear&&d.near){nearEl=document.createElement("div");nearEl.className="near";
       const nh=document.createElement("div");nh.className="near-h";nh.textContent="Nearby small towns";nearEl.append(nh);
@@ -682,7 +698,8 @@ function renderDests(){
         const l=document.createElement("a");l.href=airbnbUrl(d,w,sl);l.target="_blank";l.rel="noopener";l.textContent="Airbnb in "+nm;
         const hs=houseShare(d,w,pf),pr=document.createElement("div");pr.className="mono";pr.style.fontSize="12px";
         pr.textContent="House share $"+hs[0].toLocaleString()+"–"+hs[1].toLocaleString()+" each"+(pf<.95?" · cheaper than "+d.name.split(" +")[0]:pf>1.05?" · pricier than "+d.name.split(" +")[0]:"");
-        r.append(t,v,pr,l);nearEl.append(r)});}
+        const tid=townId(d,[nm,dist,vibe,sl]),tv=document.createElement("div");tv.className="voters";tv.textContent=votersText(tid);
+        r.append(t,v,pr,l,voteButtons(tid,true));if(tv.textContent)r.append(tv);nearEl.append(r)});}
     card.append(top,why,dl,houseT,tb,arr,stay);if(nearEl)card.append(nearEl);if(warn)card.append(warn);if(budWarn)card.append(budWarn);card.append(links,vote,voters);el.append(card);
   });
 }
