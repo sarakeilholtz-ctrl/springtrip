@@ -247,7 +247,7 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
     <div class="sec-head"><h2>Where to go</h2><span class="muted" style="font-size:13px" id="destFor"></span></div>
     <div class="callout">
       <b>Planning around the dental work</b>
-      <span>The two US options are here for comparison and don't include dental savings. For Mexico, book a clinic consult before you buy flights and send them X-rays ahead of time. Cleanings, fillings and same-day crowns fit in a 4-night trip. Implants and regular crowns usually need a second visit weeks later. Schedule the appointment for Friday afternoon or Saturday so there are a couple of days to recover before flying home.</span>
+      <span>Book a clinic consult before you buy flights and send them X-rays ahead of time. Cleanings, fillings and same-day crowns fit in a 4-night trip. Implants and regular crowns usually need a second visit weeks later. Schedule the appointment for Friday afternoon or Saturday so there are a couple of days to recover before flying home.</span>
     </div>
     <div class="dests" id="dests"></div>
     <p class="note">Prices are rough ranges for planning, not live quotes. House prices come from checking 5-bedroom pool-house listings in November 2026 and include an estimate for Mexican taxes and cleaning fees. Flights are round-trip economy. Use the Flights and Airbnb links to see real prices for the weekend you picked. Nonstop routes change by season, so check them there as well.</p>
@@ -322,13 +322,11 @@ const DESTS=[
  // US comparisons. stay = 5BR nightly before taxes; months = price factor by trip month (replaces the Mexico season tiers)
  {id:"saf",us:true,name:"Santa Fe",region:"New Mexico, USA · comparison",air:"ABQ",slug:"Santa-Fe--New-Mexico--United-States",
   why:"Adobe old town, galleries on Canyon Road, Meow Wolf, a soak at Ten Thousand Waves or Ojo Caliente hot springs, and great New Mexican food.",
-  dental:"No dental savings here. Work would be at US prices, so the dental visit would need its own trip.",
   fly:"Most people fly into Albuquerque (ABQ), about an hour's drive away, which has more and cheaper flights than Santa Fe's small airport. Expect a connection from Oregon and Boston.",
   weather:"High desert at 7,000 ft. Cold and sometimes snowy January–March (ski season), 60s°F by May. Private pools are rare; hot tubs are common.",
   fl:{PDX:[250,480],EUG:[350,580],BOS:[300,520]},stay:[600,1300],noPoolBase:true,fees:1.2,months:{1:.9,2:.9,3:.95,4:.85,5:.95}},
  {id:"chs",us:true,name:"Charleston",region:"South Carolina, USA · comparison",air:"CHS",slug:"Charleston--South-Carolina--United-States",
   why:"Historic downtown, Lowcountry food, and Folly Beach or Isle of Palms nearby. The easiest trip for the Boston friend.",
-  dental:"No dental savings here. Work would be at US prices, so the dental visit would need its own trip.",
   fly:"Boston has nonstop flights to Charleston. From Oregon expect one stop.",
   weather:"50s–60s°F in January and February, 70s°F by April. Spring (azalea season) is the busy, pricier time. Pools may be unheated in winter, and some charge extra to heat.",
   fl:{PDX:[380,620],EUG:[450,720],BOS:[200,400]},stay:[700,1800],fees:1.2,months:{1:.8,2:.85,3:1.1,4:1.2,5:1.15}}
@@ -573,7 +571,7 @@ function renderDests(){
     top.append(tt,rk);
     const why=document.createElement("p");why.textContent=d.why;
     const dl=document.createElement("dl");dl.className="facts";dl.style.margin="0";
-    [["Dental",d.dental],["Flights",d.fly],["Weather",d.weather]].forEach(([k,v])=>{const x=document.createElement("div");const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;x.append(dt,dd);dl.append(x)});
+    [["Dental",d.dental],["Flights",d.fly],["Weather",d.weather]].filter(x=>x[1]).forEach(([k,v])=>{const x=document.createElement("div");const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;x.append(dt,dd);dl.append(x)});
     // costs: house and flights shown separately, then a per-person total
     const st=stayFor(d,w),r10=x=>Math.round(x/10)*10,money=(lo,hi)=>"$"+lo.toLocaleString()+"–"+hi.toLocaleString();
     const hTot=[r10(st[0]*feesFor(d)*4),r10(st[1]*feesFor(d)*4)],hEach=[r10(hTot[0]/5),r10(hTot[1]/5)];
