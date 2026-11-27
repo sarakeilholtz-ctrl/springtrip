@@ -247,7 +247,7 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
     <div class="sec-head"><h2>Where to go</h2><span class="muted" style="font-size:13px" id="destFor"></span></div>
     <div class="callout">
       <b>Planning around the dental work</b>
-      <span>Book a clinic consult before you buy flights and send them X-rays ahead of time. Cleanings, fillings and same-day crowns fit in a 4-night trip. Implants and regular crowns usually need a second visit weeks later. Schedule the appointment for Friday afternoon or Saturday so there are a couple of days to recover before flying home.</span>
+      <span>The two US options are here for comparison and don't include dental savings. For Mexico, book a clinic consult before you buy flights and send them X-rays ahead of time. Cleanings, fillings and same-day crowns fit in a 4-night trip. Implants and regular crowns usually need a second visit weeks later. Schedule the appointment for Friday afternoon or Saturday so there are a couple of days to recover before flying home.</span>
     </div>
     <div class="dests" id="dests"></div>
     <p class="note">Prices are rough ranges for planning, not live quotes. House prices come from checking 5-bedroom pool-house listings in November 2026 and include an estimate for Mexican taxes and cleaning fees. Flights are round-trip economy. Use the Flights and Airbnb links to see real prices for the weekend you picked. Nonstop routes change by season, so check them there as well.</p>
@@ -318,7 +318,20 @@ const DESTS=[
   dental:"There are some clinics, but fewer than elsewhere. Get dental work in Tijuana or Vallarta instead.",
   fly:"Alaska has flown PDX–SJD nonstop. Boston usually needs one stop.",
   weather:"Dry and about 78°F. Beaches can have rough surf.",
-  fl:{PDX:[400,660],EUG:[500,780],BOS:[460,760]},stay:[1200,2800]}
+  fl:{PDX:[400,660],EUG:[500,780],BOS:[460,760]},stay:[1200,2800]},
+ // US comparisons. stay = 5BR nightly before taxes; months = price factor by trip month (replaces the Mexico season tiers)
+ {id:"saf",us:true,name:"Santa Fe",region:"New Mexico, USA · comparison",air:"ABQ",slug:"Santa-Fe--New-Mexico--United-States",
+  why:"Adobe old town, galleries on Canyon Road, Meow Wolf, a soak at Ten Thousand Waves or Ojo Caliente hot springs, and great New Mexican food.",
+  dental:"No dental savings here. Work would be at US prices, so the dental visit would need its own trip.",
+  fly:"Most people fly into Albuquerque (ABQ), about an hour's drive away, which has more and cheaper flights than Santa Fe's small airport. Expect a connection from Oregon and Boston.",
+  weather:"High desert at 7,000 ft. Cold and sometimes snowy January–March (ski season), 60s°F by May. Private pools are rare; hot tubs are common.",
+  fl:{PDX:[250,480],EUG:[350,580],BOS:[300,520]},stay:[600,1300],noPoolBase:true,fees:1.2,months:{1:.9,2:.9,3:.95,4:.85,5:.95}},
+ {id:"chs",us:true,name:"Charleston",region:"South Carolina, USA · comparison",air:"CHS",slug:"Charleston--South-Carolina--United-States",
+  why:"Historic downtown, Lowcountry food, and Folly Beach or Isle of Palms nearby. The easiest trip for the Boston friend.",
+  dental:"No dental savings here. Work would be at US prices, so the dental visit would need its own trip.",
+  fly:"Boston has nonstop flights to Charleston. From Oregon expect one stop.",
+  weather:"50s–60s°F in January and February, 70s°F by April. Spring (azalea season) is the busy, pricier time. Pools may be unheated in winter, and some charge extra to heat.",
+  fl:{PDX:[380,620],EUG:[450,720],BOS:[200,400]},stay:[700,1800],fees:1.2,months:{1:.8,2:.85,3:1.1,4:1.2,5:1.15}}
 ];
 
 // House wishlist. airbnb = Airbnb amenity filter id, or a URL flag; bump = rough price effect
@@ -520,14 +533,19 @@ function rangeEdit(block){
 }
 
 // ---------- render: destinations ----------
+function seasonFor(d,w){
+  if(!d.months)return FACTOR[w.tier];
+  return (d.months[+w.start.slice(5,7)]||1)*(w.tier==="peak"?1.1:1);
+}
+function feesFor(d){return d.fees||FEES}
 function stayFor(d,w){
-  let m=(BED_SCALE[house.beds]||1)*FACTOR[w.tier]*(house.pool?1:NO_POOL);
+  let m=(BED_SCALE[house.beds]||1)*seasonFor(d,w)*(house.pool||d.noPoolBase?1:NO_POOL);
   FEATURES.forEach(x=>{if(house[x.k])m*=1+x.bump});
   return [Math.round(d.stay[0]*m/10)*10,Math.round(d.stay[1]*m/10)*10];
 }
 function costFor(d,p,w){
   const f=FACTOR[w.tier],fl=d.fl[p.home]||d.fl.PDX,n=4,st=stayFor(d,w);
-  return [Math.round((fl[0]*f+st[0]*FEES*n/5)/10)*10,Math.round((fl[1]*f+st[1]*FEES*n/5)/10)*10];
+  return [Math.round((fl[0]*f+st[0]*feesFor(d)*n/5)/10)*10,Math.round((fl[1]*f+st[1]*feesFor(d)*n/5)/10)*10];
 }
 function airbnbUrl(d,w){
   const q=["checkin="+w.start,"checkout="+w.end,"adults=5","min_bedrooms="+house.beds,"min_bathrooms="+house.baths];
@@ -550,7 +568,7 @@ function renderDests(){
     const d=r.d;
     const card=document.createElement("article");card.className="panel dest";card.style.setProperty("--c","var(--p"+(DESTS.indexOf(d)%6+1)+")");const band=document.createElement("div");band.className="band";card.append(band);
     const top=document.createElement("div");top.className="top";
-    const tt=document.createElement("div");const h=document.createElement("h3");h.textContent=d.name;const rg=document.createElement("div");rg.className="muted";rg.style.fontSize="13px";rg.textContent=d.region;tt.append(h,rg);
+    const tt=document.createElement("div");const h=document.createElement("h3");h.textContent=d.name;const rg=document.createElement("div");rg.className="muted";rg.style.fontSize="13px";rg.textContent=d.region;tt.append(h,rg);if(d.us){const u=document.createElement("span");u.className="tag info";u.style.justifySelf="start";u.style.display="inline-block";u.style.marginTop="4px";u.textContent="🇺🇸 No passport needed";tt.append(u)}
     const rk=document.createElement("span");rk.className="rank";rk.textContent=anyVotes?(r.s+" pts · #"+(ri+1)):"";
     top.append(tt,rk);
     const why=document.createElement("p");why.textContent=d.why;
@@ -558,13 +576,13 @@ function renderDests(){
     [["Dental",d.dental],["Flights",d.fly],["Weather",d.weather]].forEach(([k,v])=>{const x=document.createElement("div");const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;x.append(dt,dd);dl.append(x)});
     // costs: house and flights shown separately, then a per-person total
     const st=stayFor(d,w),r10=x=>Math.round(x/10)*10,money=(lo,hi)=>"$"+lo.toLocaleString()+"–"+hi.toLocaleString();
-    const hTot=[r10(st[0]*FEES*4),r10(st[1]*FEES*4)],hEach=[r10(hTot[0]/5),r10(hTot[1]/5)];
+    const hTot=[r10(st[0]*feesFor(d)*4),r10(st[1]*feesFor(d)*4)],hEach=[r10(hTot[0]/5),r10(hTot[1]/5)];
     const mkHead=(cols)=>{const tr=document.createElement("tr");cols.forEach(x=>{const th=document.createElement("th");th.textContent=x;tr.append(th)});return tr};
     const mkRow=(cells)=>{const tr=document.createElement("tr");cells.forEach((x,i)=>{const td=document.createElement("td");td.textContent=x;if(i)td.className="mono";tr.append(td)});return tr};
     const houseT=document.createElement("table");houseT.className="cost";
     houseT.append(mkHead(["House: "+house.beds+" BR"+(house.pool?", pool":""),""]),
       mkRow(["Per night, before taxes",money(st[0],st[1])]),
-      mkRow(["4 nights + ~22% taxes & cleaning",money(hTot[0],hTot[1])]),
+      mkRow(["4 nights + ~"+Math.round((feesFor(d)-1)*100)+"% taxes & cleaning",money(hTot[0],hTot[1])]),
       mkRow(["Each person's share (÷5)",money(hEach[0],hEach[1])]));
     const tb=document.createElement("table");tb.className="cost";
     tb.append(mkHead(["Flights (round trip)","Flight","Trip total"]));
