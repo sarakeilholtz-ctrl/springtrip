@@ -272,7 +272,6 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
 
   <section>
     <div class="sec-head"><h2>Where to go</h2><span class="muted" style="font-size:13px" id="destFor"></span></div>
-    <label class="chk" style="justify-self:start"><input type="checkbox" id="nearTgl"> Include nearby small towns</label>
     <div class="dests" id="dests"></div>
     <div class="panel" style="display:grid;gap:10px;margin-top:8px">
       <h3 style="font-family:var(--display);font-weight:400;font-size:21px">Trip estimates: the summary</h3>
@@ -302,7 +301,7 @@ window.FIREBASE_CONFIG = {
 const HOMES={PDX:"Portland",EUG:"Eugene",BOS:"Boston"};
 const AIRLINES=["Alaska","Delta","United","American","Southwest","JetBlue","Volaris","Aeroméxico"];
 const openPrefs=new Set();
-let showNear=true;try{showNear=localStorage.getItem("trip-near")!=="0"}catch(e){}
+const showNear=true;
 const COLORS=["#e6337a","#0e9f9b","#e89a00","#7b4bd1","#2f80d1"];
 const DEFAULT_PEOPLE=[
   {id:"p1",name:"Friend 1",home:"PDX"},{id:"p2",name:"Friend 2",home:"PDX"},
@@ -771,7 +770,6 @@ function confetti(from){
 }
 
 // ---------- wiring ----------
-$("nearTgl").checked=showNear;$("nearTgl").addEventListener("change",e=>{showNear=e.target.checked;try{localStorage.setItem("trip-near",showNear?"1":"0")}catch(x){};renderDests()});
 $("moreWin").addEventListener("click",()=>{showAll=!showAll;renderWindows()});
 $("rBlock").addEventListener("click",()=>rangeEdit(true));
 $("rClear").addEventListener("click",()=>rangeEdit(false));
