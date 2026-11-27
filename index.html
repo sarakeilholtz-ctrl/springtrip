@@ -100,6 +100,11 @@ input:focus,select:focus{border-color:var(--accent)}
 .prefnote{font-size:12px;color:var(--muted);font-style:italic;overflow-wrap:anywhere}
 td .tt{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
 td .tt.ns{color:var(--good)}
+.near{display:grid;gap:8px;border:2px dashed var(--c,var(--line));border-radius:14px;padding:12px}
+.near-h{font-weight:700;font-size:13px}
+.near-r{display:grid;gap:2px;font-size:13px}
+.near-r .muted{font-size:12.5px}
+.near-r a{justify-self:start;font-size:12.5px;font-weight:700;color:var(--fg);text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:2px;text-underline-offset:3px}
 .arrive{font-size:12.5px;color:var(--muted)}
 .est-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table.est{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px}
@@ -255,6 +260,7 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
 
   <section>
     <div class="sec-head"><h2>Where to go</h2><span class="muted" style="font-size:13px" id="destFor"></span></div>
+    <label class="chk" style="justify-self:start"><input type="checkbox" id="nearTgl"> Include nearby small towns</label>
     <div class="dests" id="dests"></div>
     <div class="panel" style="display:grid;gap:10px;margin-top:8px">
       <h3 style="font-family:var(--display);font-weight:400;font-size:21px">Trip estimates: the summary</h3>
@@ -284,6 +290,7 @@ window.FIREBASE_CONFIG = {
 const HOMES={PDX:"Portland",EUG:"Eugene",BOS:"Boston"};
 const AIRLINES=["Alaska","Delta","United","American","Southwest","JetBlue","Volaris","Aeroméxico"];
 const openPrefs=new Set();
+let showNear=false;try{showNear=localStorage.getItem("trip-near")==="1"}catch(e){}
 const COLORS=["#e6337a","#0e9f9b","#e89a00","#7b4bd1","#2f80d1"];
 const DEFAULT_PEOPLE=[
   {id:"p1",name:"Friend 1",home:"PDX"},{id:"p2",name:"Friend 2",home:"PDX"},
@@ -294,49 +301,49 @@ const DEFAULT_PEOPLE=[
 // stay = nightly USD for a 5-bedroom house WITH a private pool, high season (Jan–Mar), before taxes and fees.
 // Based on listing checks in Nov 2026 (Airbnb, VRBO, villa agencies); real prices vary a lot.
 const DESTS=[
- {id:"pvr",time:{PDX:[4,4.5,0],EUG:[6.5,9,1],BOS:[8,11,1]},arrive:"20 min taxi to most rentals",name:"Puerto Vallarta",region:"Jalisco · Pacific coast",air:"PVR",slug:"Puerto-Vallarta--Jalisco--Mexico",
+ {id:"pvr",near:[["Bucerías", "25 min north", "Calm swimming beach, more relaxed, often cheaper villas", "Bucerias--Nayarit--Mexico"], ["Sayulita", "45 min north", "Colorful surf town with a lively plaza and beach bars", "Sayulita--Nayarit--Mexico"], ["San Pancho", "50 min north", "Quieter, artsy village with a long uncrowded beach", "San-Francisco--Nayarit--Mexico"], ["Punta de Mita", "45 min north", "Upscale peninsula with calm beaches and big villas", "Punta-de-Mita--Nayarit--Mexico"]],time:{PDX:[4,4.5,0],EUG:[6.5,9,1],BOS:[8,11,1]},arrive:"20 min taxi to most rentals",name:"Puerto Vallarta",region:"Jalisco · Pacific coast",air:"PVR",slug:"Puerto-Vallarta--Jalisco--Mexico",
   why:"Easiest all-round pick. Beach town with walkable old town (Zona Romántica), lots of large Airbnbs with pools, and a big dental-tourism scene.",
   dental:"Many clinics serve US and Canadian patients, with English-speaking staff.",
   fly:"Alaska has flown PDX–PVR nonstop. Eugene and Boston usually need one stop.",
   weather:"Dry and about 80°F from December to April.",
   fl:{PDX:[350,560],EUG:[450,700],BOS:[450,720]},stay:[550,1300]},
- {id:"tij",time:{PDX:[2.5,3,0],EUG:[4.5,6,1],BOS:[6,7,0]},arrive:"Plus about 1–1.5 hrs to cross the border and reach Rosarito",name:"Tijuana + Rosarito",region:"Baja California · via San Diego",air:"SAN",slug:"Rosarito--Baja-California--Mexico",
+ {id:"tij",near:[["Puerto Nuevo", "15 min south of Rosarito", "The lobster village: grilled lobster dinners by the sea", "Puerto-Nuevo--Baja-California--Mexico"], ["Valle de Guadalupe", "1.5 hrs from the border", "Wine country with vineyard villas and farm-to-table food", "Valle-de-Guadalupe--Baja-California--Mexico"], ["Ensenada", "1.5 hrs from the border", "Port town with fish tacos, markets and La Bufadora blowhole", "Ensenada--Baja-California--Mexico"]],time:{PDX:[2.5,3,0],EUG:[4.5,6,1],BOS:[6,7,0]},arrive:"Plus about 1–1.5 hrs to cross the border and reach Rosarito",name:"Tijuana + Rosarito",region:"Baja California · via San Diego",air:"SAN",slug:"Rosarito--Baja-California--Mexico",
   why:"Usually the cheapest trip. Fly into San Diego and cross the border. Stay in a beach house in Rosarito, eat in Tijuana, and take a day trip to Valle de Guadalupe wine country.",
   dental:"Tijuana is one of the biggest dental-tourism cities in Mexico. Clinics are minutes from the border.",
   fly:"PDX–SAN and BOS–SAN are short and often nonstop. Use the Cross Border Xpress bridge or a shuttle across.",
   weather:"Mild, 60s–70s°F. Too cool for swimming before May.",
   fl:{PDX:[150,320],EUG:[250,460],BOS:[260,480]},stay:[250,550]},
- {id:"cun",time:{PDX:[8,10,1],EUG:[9,12,1],BOS:[4.5,5,0]},arrive:"Plus about 1 hr shuttle from Cancún airport to Playa",name:"Playa del Carmen",region:"Quintana Roo · Caribbean",air:"CUN",slug:"Playa-del-Carmen--Quintana-Roo--Mexico",
+ {id:"cun",near:[["Puerto Morelos", "20 min from Cancún airport", "Small fishing town with a calm reef beach, easy transfer", "Puerto-Morelos--Quintana-Roo--Mexico"], ["Akumal", "35 min south of Playa", "Snorkel with sea turtles in the bay, quiet villas", "Akumal--Quintana-Roo--Mexico"], ["Tulum", "50 min south of Playa", "Boho beach town with cliffside ruins and cenotes, pricier", "Tulum--Quintana-Roo--Mexico"]],time:{PDX:[8,10,1],EUG:[9,12,1],BOS:[4.5,5,0]},arrive:"Plus about 1 hr shuttle from Cancún airport to Playa",name:"Playa del Carmen",region:"Quintana Roo · Caribbean",air:"CUN",slug:"Playa-del-Carmen--Quintana-Roo--Mexico",
   why:"Turquoise water, cenotes and Tulum ruins nearby. Best flights for the Massachusetts friend. A long day of travel from Oregon.",
   dental:"Cancún and Playa have clinics for visitors. There are fewer than in Tijuana or Vallarta.",
   fly:"Boston has nonstop flights to Cancún. From Oregon expect one stop.",
   weather:"Warm and about 82°F. Seaweed (sargassum) can show up from April onward.",
   fl:{PDX:[400,650],EUG:[500,780],BOS:[300,520]},stay:[600,1500]},
- {id:"gdl",time:{PDX:[4.5,5,0],EUG:[7,9,1],BOS:[8,10,1]},arrive:"30 min to the city, about 1 hr to Lake Chapala",name:"Guadalajara + Lake Chapala",region:"Jalisco · highlands",air:"GDL",slug:"Guadalajara--Jalisco--Mexico",
+ {id:"gdl",near:[["Tlaquepaque", "20 min from downtown", "Crafts, galleries and mariachi in a walkable old town", "Tlaquepaque--Jalisco--Mexico"], ["Ajijic", "1 hr south", "Artsy lakeside village on Lake Chapala, popular with expats", "Ajijic--Jalisco--Mexico"], ["Tequila", "1.5 hrs west", "The town of Tequila: distillery tours among agave fields", "Tequila--Jalisco--Mexico"]],time:{PDX:[4.5,5,0],EUG:[7,9,1],BOS:[8,10,1]},arrive:"30 min to the city, about 1 hr to Lake Chapala",name:"Guadalajara + Lake Chapala",region:"Jalisco · highlands",air:"GDL",slug:"Guadalajara--Jalisco--Mexico",
   why:"A city trip with great food and mariachi. Day trips to the town of Tequila and to Lake Chapala. Airbnbs here are cheap.",
   dental:"A major medical and dental hub with lower prices than the beach towns.",
   fly:"Volaris has flown PDX–GDL nonstop. Others connect through LAX or Mexico City.",
   weather:"Sunny and about 75°F, with cool evenings.",
   fl:{PDX:[330,560],EUG:[440,680],BOS:[400,660]},stay:[200,450]},
- {id:"mex",time:{PDX:[7,9,1],EUG:[8,11,1],BOS:[5,5.5,0]},arrive:"30–60 min Uber to Roma/Condesa, depending on traffic",name:"Mexico City",region:"CDMX · central",air:"MEX",slug:"Mexico-City--CDMX--Mexico",
+ {id:"mex",near:[["Tepoztlán", "1.5 hrs south", "Mountain village with a hilltop pyramid hike and weekend market", "Tepoztlan--Morelos--Mexico"], ["Puebla", "2 hrs east", "Colonial city of tiled churches, mole and Talavera pottery", "Puebla--Puebla--Mexico"], ["Valle de Bravo", "2.5 hrs west", "Lake town with sailing, paragliding and pine forests", "Valle-de-Bravo--State-of-Mexico--Mexico"]],time:{PDX:[7,9,1],EUG:[8,11,1],BOS:[5,5.5,0]},arrive:"30–60 min Uber to Roma/Condesa, depending on traffic",name:"Mexico City",region:"CDMX · central",air:"MEX",slug:"Mexico-City--CDMX--Mexico",
   why:"Museums, markets, Roma and Condesa neighborhoods, and a day trip to the Teotihuacán pyramids. Lots of value for the money. No beach.",
   dental:"Lots of highly trained dentists at local prices. Check reviews and credentials.",
   fly:"Boston has nonstop flights. From Oregon expect one stop.",
   weather:"Dry and 70s°F during the day, cold at night. The city is at 7,300 ft. Houses with pools are rare here.",
   fl:{PDX:[400,650],EUG:[500,760],BOS:[330,580]},stay:[350,900]},
- {id:"sjd",time:{PDX:[3,3.5,0],EUG:[5.5,7.5,1],BOS:[8,10,1]},arrive:"30–45 min to San José or Cabo San Lucas",name:"Los Cabos",region:"Baja California Sur",air:"SJD",slug:"Cabo-San-Lucas--Baja-California-Sur--Mexico",
+ {id:"sjd",near:[["San José del Cabo", "20 min from the airport", "Quieter colonial old town with a Thursday art walk", "San-Jose-del-Cabo--Baja-California-Sur--Mexico"], ["Todos Santos", "1 hr north of Cabo", "Artsy Pacific town with galleries, surf and good food", "Todos-Santos--Baja-California-Sur--Mexico"], ["El Pescadero", "1 hr north of Cabo", "Laid-back surf village next to Todos Santos", "El-Pescadero--Baja-California-Sur--Mexico"]],time:{PDX:[3,3.5,0],EUG:[5.5,7.5,1],BOS:[8,10,1]},arrive:"30–45 min to San José or Cabo San Lucas",name:"Los Cabos",region:"Baja California Sur",air:"SJD",slug:"Cabo-San-Lucas--Baja-California-Sur--Mexico",
   why:"Splurge option. Dramatic coastline, whale watching January to March, and villas with ocean views.",
   dental:"There are some clinics, but fewer than elsewhere. Get dental work in Tijuana or Vallarta instead.",
   fly:"Alaska has flown PDX–SJD nonstop. Boston usually needs one stop.",
   weather:"Dry and about 78°F. Beaches can have rough surf.",
   fl:{PDX:[400,660],EUG:[500,780],BOS:[460,760]},stay:[1200,2800]},
  // US comparisons. stay = 5BR nightly before taxes; months = price factor by trip month (replaces the Mexico season tiers)
- {id:"saf",time:{PDX:[4.5,6.5,1],EUG:[5.5,7.5,1],BOS:[6,8,1]},arrive:"Plus about 1 hr drive from Albuquerque to Santa Fe",us:true,name:"Santa Fe",region:"New Mexico, USA · comparison",air:"ABQ",slug:"Santa-Fe--New-Mexico--United-States",
+ {id:"saf",near:[["Madrid", "45 min south", "Quirky former mining town turned artist colony on the Turquoise Trail", "Madrid--New-Mexico--United-States"], ["Abiquiú", "1 hr north", "Georgia O'Keeffe country: red cliffs and big skies", "Abiquiu--New-Mexico--United-States"], ["Taos", "1.5 hrs north", "Historic pueblo, ski valley and adobe old town", "Taos--New-Mexico--United-States"]],time:{PDX:[4.5,6.5,1],EUG:[5.5,7.5,1],BOS:[6,8,1]},arrive:"Plus about 1 hr drive from Albuquerque to Santa Fe",us:true,name:"Santa Fe",region:"New Mexico, USA · comparison",air:"ABQ",slug:"Santa-Fe--New-Mexico--United-States",
   why:"Adobe old town, galleries on Canyon Road, Meow Wolf, a soak at Ten Thousand Waves or Ojo Caliente hot springs, and great New Mexican food.",
   fly:"Most people fly into Albuquerque (ABQ), about an hour's drive away, which has more and cheaper flights than Santa Fe's small airport. Expect a connection from Oregon and Boston.",
   weather:"High desert at 7,000 ft. Cold and sometimes snowy January–March (ski season), 60s°F by May. Private pools are rare; hot tubs are common.",
   fl:{PDX:[250,480],EUG:[350,580],BOS:[300,520]},stay:[600,1300],noPoolBase:true,fees:1.2,months:{1:.9,2:.9,3:.95,4:.85,5:.95}},
- {id:"chs",time:{PDX:[7,9,1],EUG:[8,10,1],BOS:[2.5,3,0]},arrive:"20–30 min to downtown, 30 min to Folly Beach",us:true,name:"Charleston",region:"South Carolina, USA · comparison",air:"CHS",slug:"Charleston--South-Carolina--United-States",
+ {id:"chs",near:[["Folly Beach", "20 min", "Funky beach town with a pier and surf shops", "Folly-Beach--South-Carolina--United-States"], ["Sullivan's Island", "25 min", "Small, quiet island with great restaurants and wide beaches", "Sullivans-Island--South-Carolina--United-States"], ["Isle of Palms", "30 min", "Beach island with big rental houses, many with pools", "Isle-of-Palms--South-Carolina--United-States"], ["Beaufort", "1.5 hrs south", "Historic small town with oak-lined streets and waterfront", "Beaufort--South-Carolina--United-States"]],time:{PDX:[7,9,1],EUG:[8,10,1],BOS:[2.5,3,0]},arrive:"20–30 min to downtown, 30 min to Folly Beach",us:true,name:"Charleston",region:"South Carolina, USA · comparison",air:"CHS",slug:"Charleston--South-Carolina--United-States",
   why:"Historic downtown, Lowcountry food, and Folly Beach or Isle of Palms nearby. The easiest trip for the Boston friend.",
   fly:"Boston has nonstop flights to Charleston. From Oregon expect one stop.",
   weather:"50s–60s°F in January and February, 70s°F by April. Spring (azalea season) is the busy, pricier time. Pools may be unheated in winter, and some charge extra to heat.",
@@ -559,11 +566,11 @@ function costFor(d,p,w){
   const f=FACTOR[w.tier],fl=d.fl[p.home]||d.fl.PDX,n=4,st=stayFor(d,w);
   return [Math.round((fl[0]*f+st[0]*feesFor(d)*n/5)/10)*10,Math.round((fl[1]*f+st[1]*feesFor(d)*n/5)/10)*10];
 }
-function airbnbUrl(d,w){
+function airbnbUrl(d,w,slug){
   const q=["checkin="+w.start,"checkout="+w.end,"adults=5","min_bedrooms="+house.beds,"min_bathrooms="+house.baths];
   FEATURES.forEach(x=>{if(!house[x.k])return;if(x.airbnb)q.push("amenities%5B%5D="+x.airbnb);if(x.flag)q.push(x.flag)});
   if(house.maxNight)q.push("price_max="+house.maxNight);
-  return "https://www.airbnb.com/s/"+d.slug+"/homes?"+q.join("&");
+  return "https://www.airbnb.com/s/"+(slug||d.slug)+"/homes?"+q.join("&");
 }
 function houseLabel(){
   const f=FEATURES.filter(x=>house[x.k]&&["pool","hottub","beach"].includes(x.k)).map(x=>x.label.split(" /")[0].toLowerCase());
@@ -642,7 +649,15 @@ function renderDests(){
     const voters=document.createElement("span");voters.className="voters";
     const parts=people.filter(q=>q.votes?.[d.id]!=null).map(q=>(q.name||"?")+": "+["pass","would go","love"][q.votes[d.id]]);
     voters.textContent=parts.length?parts.join(" · "):"No votes yet";
-    const arr=document.createElement("p");arr.className="arrive";arr.textContent="🚐 On arrival: "+d.arrive;card.append(top,why,dl,houseT,tb,arr,stay);if(warn)card.append(warn);if(budWarn)card.append(budWarn);card.append(links,vote,voters);el.append(card);
+    const arr=document.createElement("p");arr.className="arrive";arr.textContent="🚐 On arrival: "+d.arrive;let nearEl=null;
+    if(showNear&&d.near){nearEl=document.createElement("div");nearEl.className="near";
+      const nh=document.createElement("div");nh.className="near-h";nh.textContent="Nearby small towns";nearEl.append(nh);
+      d.near.forEach(([nm,dist,vibe,sl])=>{const r=document.createElement("div");r.className="near-r";
+        const t=document.createElement("div");const b1=document.createElement("b");b1.textContent=nm;const dd=document.createElement("span");dd.className="muted";dd.textContent=" · "+dist;t.append(b1,dd);
+        const v=document.createElement("div");v.className="muted";v.textContent=vibe;
+        const l=document.createElement("a");l.href=airbnbUrl(d,w,sl);l.target="_blank";l.rel="noopener";l.textContent="Airbnb in "+nm;
+        r.append(t,v,l);nearEl.append(r)});}
+    card.append(top,why,dl,houseT,tb,arr,stay);if(nearEl)card.append(nearEl);if(warn)card.append(warn);if(budWarn)card.append(budWarn);card.append(links,vote,voters);el.append(card);
   });
 }
 
@@ -707,6 +722,7 @@ function confetti(from){
 }
 
 // ---------- wiring ----------
+$("nearTgl").checked=showNear;$("nearTgl").addEventListener("change",e=>{showNear=e.target.checked;try{localStorage.setItem("trip-near",showNear?"1":"0")}catch(x){};renderDests()});
 $("moreWin").addEventListener("click",()=>{showAll=!showAll;renderWindows()});
 $("rBlock").addEventListener("click",()=>rangeEdit(true));
 $("rClear").addEventListener("click",()=>rangeEdit(false));
