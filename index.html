@@ -98,6 +98,16 @@ input:focus,select:focus{border-color:var(--accent)}
 .prefs input[type=checkbox]{accent-color:var(--accent);margin:0}
 .prefs select,.prefs input[type=number],.prefs input[type=text]{width:100%;min-width:0;font-weight:500}
 .prefnote{font-size:12px;color:var(--muted);font-style:italic;overflow-wrap:anywhere}
+td .tt{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+td .tt.ns{color:var(--good)}
+.arrive{font-size:12.5px;color:var(--muted)}
+.est-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.est{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px}
+table.est th,table.est td{padding:8px 10px;text-align:left;border-bottom:1.5px dashed var(--line);white-space:nowrap}
+table.est th{font-size:12px;border-bottom:2px solid var(--fg)}
+table.est td.n{font-weight:700}
+table.est .sw2{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;border:1.5px solid var(--ink);vertical-align:-1px}
+table.est .ns{color:var(--good);font-weight:700}
 td.over{color:var(--bad);font-weight:700}
 td.maybe{color:var(--sun);font-weight:700}
 .youpill{white-space:nowrap;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:99px;padding:3px 10px}
@@ -245,6 +255,11 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
 
   <section>
     <div class="sec-head"><h2>Where to go</h2><span class="muted" style="font-size:13px" id="destFor"></span></div>
+    <div class="panel" style="display:grid;gap:10px">
+      <h3 style="font-family:var(--display);font-weight:400;font-size:21px">Trip estimates</h3>
+      <div class="est-wrap"><table class="est" id="est"></table></div>
+      <p class="note">Flight time is one way, including a connection where needed. Cost is per person for the selected weekend: the cheapest and priciest flight in the group plus a fifth of the house with taxes.</p>
+    </div>
     <div class="dests" id="dests"></div>
     <p class="note">Prices are rough ranges for planning, not live quotes. House prices come from checking 5-bedroom pool-house listings in November 2026 and include an estimate for Mexican taxes and cleaning fees. Flights are round-trip economy. Use the Flights and Airbnb links to see real prices for the weekend you picked. Nonstop routes change by season, so check them there as well.</p>
   </section>
@@ -279,49 +294,49 @@ const DEFAULT_PEOPLE=[
 // stay = nightly USD for a 5-bedroom house WITH a private pool, high season (Jan–Mar), before taxes and fees.
 // Based on listing checks in Nov 2026 (Airbnb, VRBO, villa agencies); real prices vary a lot.
 const DESTS=[
- {id:"pvr",name:"Puerto Vallarta",region:"Jalisco · Pacific coast",air:"PVR",slug:"Puerto-Vallarta--Jalisco--Mexico",
+ {id:"pvr",time:{PDX:[4,4.5,0],EUG:[6.5,9,1],BOS:[8,11,1]},arrive:"20 min taxi to most rentals",name:"Puerto Vallarta",region:"Jalisco · Pacific coast",air:"PVR",slug:"Puerto-Vallarta--Jalisco--Mexico",
   why:"Easiest all-round pick. Beach town with walkable old town (Zona Romántica), lots of large Airbnbs with pools, and a big dental-tourism scene.",
   dental:"Many clinics serve US and Canadian patients, with English-speaking staff.",
   fly:"Alaska has flown PDX–PVR nonstop. Eugene and Boston usually need one stop.",
   weather:"Dry and about 80°F from December to April.",
   fl:{PDX:[350,560],EUG:[450,700],BOS:[450,720]},stay:[550,1300]},
- {id:"tij",name:"Tijuana + Rosarito",region:"Baja California · via San Diego",air:"SAN",slug:"Rosarito--Baja-California--Mexico",
+ {id:"tij",time:{PDX:[2.5,3,0],EUG:[4.5,6,1],BOS:[6,7,0]},arrive:"Plus about 1–1.5 hrs to cross the border and reach Rosarito",name:"Tijuana + Rosarito",region:"Baja California · via San Diego",air:"SAN",slug:"Rosarito--Baja-California--Mexico",
   why:"Usually the cheapest trip. Fly into San Diego and cross the border. Stay in a beach house in Rosarito, eat in Tijuana, and take a day trip to Valle de Guadalupe wine country.",
   dental:"Tijuana is one of the biggest dental-tourism cities in Mexico. Clinics are minutes from the border.",
   fly:"PDX–SAN and BOS–SAN are short and often nonstop. Use the Cross Border Xpress bridge or a shuttle across.",
   weather:"Mild, 60s–70s°F. Too cool for swimming before May.",
   fl:{PDX:[150,320],EUG:[250,460],BOS:[260,480]},stay:[250,550]},
- {id:"cun",name:"Playa del Carmen",region:"Quintana Roo · Caribbean",air:"CUN",slug:"Playa-del-Carmen--Quintana-Roo--Mexico",
+ {id:"cun",time:{PDX:[8,10,1],EUG:[9,12,1],BOS:[4.5,5,0]},arrive:"Plus about 1 hr shuttle from Cancún airport to Playa",name:"Playa del Carmen",region:"Quintana Roo · Caribbean",air:"CUN",slug:"Playa-del-Carmen--Quintana-Roo--Mexico",
   why:"Turquoise water, cenotes and Tulum ruins nearby. Best flights for the Massachusetts friend. A long day of travel from Oregon.",
   dental:"Cancún and Playa have clinics for visitors. There are fewer than in Tijuana or Vallarta.",
   fly:"Boston has nonstop flights to Cancún. From Oregon expect one stop.",
   weather:"Warm and about 82°F. Seaweed (sargassum) can show up from April onward.",
   fl:{PDX:[400,650],EUG:[500,780],BOS:[300,520]},stay:[600,1500]},
- {id:"gdl",name:"Guadalajara + Lake Chapala",region:"Jalisco · highlands",air:"GDL",slug:"Guadalajara--Jalisco--Mexico",
+ {id:"gdl",time:{PDX:[4.5,5,0],EUG:[7,9,1],BOS:[8,10,1]},arrive:"30 min to the city, about 1 hr to Lake Chapala",name:"Guadalajara + Lake Chapala",region:"Jalisco · highlands",air:"GDL",slug:"Guadalajara--Jalisco--Mexico",
   why:"A city trip with great food and mariachi. Day trips to the town of Tequila and to Lake Chapala. Airbnbs here are cheap.",
   dental:"A major medical and dental hub with lower prices than the beach towns.",
   fly:"Volaris has flown PDX–GDL nonstop. Others connect through LAX or Mexico City.",
   weather:"Sunny and about 75°F, with cool evenings.",
   fl:{PDX:[330,560],EUG:[440,680],BOS:[400,660]},stay:[200,450]},
- {id:"mex",name:"Mexico City",region:"CDMX · central",air:"MEX",slug:"Mexico-City--CDMX--Mexico",
+ {id:"mex",time:{PDX:[7,9,1],EUG:[8,11,1],BOS:[5,5.5,0]},arrive:"30–60 min Uber to Roma/Condesa, depending on traffic",name:"Mexico City",region:"CDMX · central",air:"MEX",slug:"Mexico-City--CDMX--Mexico",
   why:"Museums, markets, Roma and Condesa neighborhoods, and a day trip to the Teotihuacán pyramids. Lots of value for the money. No beach.",
   dental:"Lots of highly trained dentists at local prices. Check reviews and credentials.",
   fly:"Boston has nonstop flights. From Oregon expect one stop.",
   weather:"Dry and 70s°F during the day, cold at night. The city is at 7,300 ft. Houses with pools are rare here.",
   fl:{PDX:[400,650],EUG:[500,760],BOS:[330,580]},stay:[350,900]},
- {id:"sjd",name:"Los Cabos",region:"Baja California Sur",air:"SJD",slug:"Cabo-San-Lucas--Baja-California-Sur--Mexico",
+ {id:"sjd",time:{PDX:[3,3.5,0],EUG:[5.5,7.5,1],BOS:[8,10,1]},arrive:"30–45 min to San José or Cabo San Lucas",name:"Los Cabos",region:"Baja California Sur",air:"SJD",slug:"Cabo-San-Lucas--Baja-California-Sur--Mexico",
   why:"Splurge option. Dramatic coastline, whale watching January to March, and villas with ocean views.",
   dental:"There are some clinics, but fewer than elsewhere. Get dental work in Tijuana or Vallarta instead.",
   fly:"Alaska has flown PDX–SJD nonstop. Boston usually needs one stop.",
   weather:"Dry and about 78°F. Beaches can have rough surf.",
   fl:{PDX:[400,660],EUG:[500,780],BOS:[460,760]},stay:[1200,2800]},
  // US comparisons. stay = 5BR nightly before taxes; months = price factor by trip month (replaces the Mexico season tiers)
- {id:"saf",us:true,name:"Santa Fe",region:"New Mexico, USA · comparison",air:"ABQ",slug:"Santa-Fe--New-Mexico--United-States",
+ {id:"saf",time:{PDX:[4.5,6.5,1],EUG:[5.5,7.5,1],BOS:[6,8,1]},arrive:"Plus about 1 hr drive from Albuquerque to Santa Fe",us:true,name:"Santa Fe",region:"New Mexico, USA · comparison",air:"ABQ",slug:"Santa-Fe--New-Mexico--United-States",
   why:"Adobe old town, galleries on Canyon Road, Meow Wolf, a soak at Ten Thousand Waves or Ojo Caliente hot springs, and great New Mexican food.",
   fly:"Most people fly into Albuquerque (ABQ), about an hour's drive away, which has more and cheaper flights than Santa Fe's small airport. Expect a connection from Oregon and Boston.",
   weather:"High desert at 7,000 ft. Cold and sometimes snowy January–March (ski season), 60s°F by May. Private pools are rare; hot tubs are common.",
   fl:{PDX:[250,480],EUG:[350,580],BOS:[300,520]},stay:[600,1300],noPoolBase:true,fees:1.2,months:{1:.9,2:.9,3:.95,4:.85,5:.95}},
- {id:"chs",us:true,name:"Charleston",region:"South Carolina, USA · comparison",air:"CHS",slug:"Charleston--South-Carolina--United-States",
+ {id:"chs",time:{PDX:[7,9,1],EUG:[8,10,1],BOS:[2.5,3,0]},arrive:"20–30 min to downtown, 30 min to Folly Beach",us:true,name:"Charleston",region:"South Carolina, USA · comparison",air:"CHS",slug:"Charleston--South-Carolina--United-States",
   why:"Historic downtown, Lowcountry food, and Folly Beach or Isle of Palms nearby. The easiest trip for the Boston friend.",
   fly:"Boston has nonstop flights to Charleston. From Oregon expect one stop.",
   weather:"50s–60s°F in January and February, 70s°F by April. Spring (azalea season) is the busy, pricier time. Pools may be unheated in winter, and some charge extra to heat.",
@@ -527,6 +542,9 @@ function rangeEdit(block){
 }
 
 // ---------- render: destinations ----------
+// one-way travel time for a home airport, as text
+function timeText(d,home){const t=d.time&&d.time[home];if(!t)return "";
+  const hrs=t[0]===t[1]?t[0]+"h":t[0]+"–"+t[1]+"h";return "~"+hrs+" · "+(t[2]===0?"nonstop":t[2]+" stop")}
 function seasonFor(d,w){
   if(!d.months)return FACTOR[w.tier];
   return (d.months[+w.start.slice(5,7)]||1)*(w.tier==="peak"?1.1:1);
@@ -552,9 +570,20 @@ function houseLabel(){
   return house.beds+"+ BR"+(f.length?", "+f.join(", "):"");
 }
 function voteScore(d){let s=0,c=0;people.forEach(p=>{const v=p.votes?.[d.id];if(v!=null){s+=v;c++}});return {s,c}}
+function renderEstimates(w){
+  const t=$("est");t.textContent="";
+  const homes=[...new Set(people.map(p=>p.home))].sort((a,b)=>Object.keys(HOMES).indexOf(a)-Object.keys(HOMES).indexOf(b));
+  const hr=document.createElement("tr");["Destination",...homes.map(h=>"From "+h),"Per person"].forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th)});t.append(hr);
+  const rows=DESTS.map((d,i)=>{const c=people.map(p=>costFor(d,p,w));return {d,i,lo:Math.min(...c.map(x=>x[0])),hi:Math.max(...c.map(x=>x[1]))}}).sort((a,b)=>a.lo-b.lo);
+  rows.forEach(r=>{const tr=document.createElement("tr");
+    const n=document.createElement("td");n.className="n";const dot=document.createElement("span");dot.className="sw2";dot.style.background="var(--p"+(r.i%6+1)+")";n.append(dot,document.createTextNode(r.d.name+(r.d.us?" 🇺🇸":"")));tr.append(n);
+    homes.forEach(h=>{const td=document.createElement("td");const tx=timeText(r.d,h);td.textContent=tx.replace(" · "," ");if(tx.includes("nonstop"))td.className="ns";tr.append(td)});
+    const c=document.createElement("td");c.className="mono";c.textContent="$"+r.lo.toLocaleString()+"–"+r.hi.toLocaleString();tr.append(c);t.append(tr)});
+}
 function renderDests(){
   const el=$("dests");el.textContent="";
   const w=WINDOWS.find(x=>x.start===selWin)||WINDOWS[0];
+  renderEstimates(w);
   $("destFor").textContent="Prices for "+fmt(w.start,{month:"short",day:"numeric"})+" – "+fmt(w.end,{month:"short",day:"numeric"})+(w.tier==="peak"?" (peak week)":"");
   const ranked=DESTS.map(d=>({d,...voteScore(d)})).sort((a,b)=>(b.s-a.s)||(DESTS.indexOf(a.d)-DESTS.indexOf(b.d)));
   const anyVotes=ranked.some(r=>r.c);
@@ -579,17 +608,18 @@ function renderDests(){
       mkRow(["4 nights + ~"+Math.round((feesFor(d)-1)*100)+"% taxes & cleaning",money(hTot[0],hTot[1])]),
       mkRow(["Each person's share (÷5)",money(hEach[0],hEach[1])]));
     const tb=document.createElement("table");tb.className="cost";
-    tb.append(mkHead(["Flights (round trip)","Flight","Trip total"]));
+    tb.append(mkHead(["Flights (round trip)","Price","Trip total"]));
     const f=FACTOR[w.tier],overB=[];
     people.forEach(p=>{const fl=d.fl[p.home]||d.fl.PDX,a1=r10(fl[0]*f),a2=r10(fl[1]*f);
       const row=mkRow([(p.name||"?")+" · "+p.home,money(a1,a2),money(a1+hEach[0],a2+hEach[1])]);
+      const tt=timeText(d,p.home);if(tt){const sp=document.createElement("span");sp.className="tt"+(tt.includes("nonstop")?" ns":"");sp.textContent="✈ "+tt;row.firstChild.append(sp)}
       if(p.budget){const tot=row.lastChild;if(a1+hEach[0]>p.budget){tot.className="mono over";tot.title="Over "+(p.name||"their")+"'s $"+p.budget.toLocaleString()+" budget";overB.push(p.name||"?")}
         else if(a2+hEach[1]>p.budget){tot.className="mono maybe";tot.title="Could go over the $"+p.budget.toLocaleString()+" budget";}}
       tb.append(row)});
     let budWarn=null;
     if(overB.length){budWarn=document.createElement("p");budWarn.className="warn";budWarn.textContent="Over budget for "+overB.join(", ")+", even at the low estimate.";}
     const stay=document.createElement("div");stay.className="muted";stay.style.fontSize="12.5px";
-    stay.textContent="Trip total = flight + house share. Food, activities and dental work are extra.";
+    stay.textContent="Trip total = flight + house share. Food, activities and dental work are extra. Flight times (✈) are typical one-way travel time including any connection, not live schedules.";
     let warn=null;
     if(house.maxNight&&house.maxNight<st[0]){warn=document.createElement("p");warn.className="warn";warn.textContent="Your $"+house.maxNight+"/night limit is below the usual price for this house here. Expect few matches.";}
     // links
@@ -612,7 +642,7 @@ function renderDests(){
     const voters=document.createElement("span");voters.className="voters";
     const parts=people.filter(q=>q.votes?.[d.id]!=null).map(q=>(q.name||"?")+": "+["pass","would go","love"][q.votes[d.id]]);
     voters.textContent=parts.length?parts.join(" · "):"No votes yet";
-    card.append(top,why,dl,houseT,tb,stay);if(warn)card.append(warn);if(budWarn)card.append(budWarn);card.append(links,vote,voters);el.append(card);
+    const arr=document.createElement("p");arr.className="arrive";arr.textContent="🚐 On arrival: "+d.arrive;card.append(top,why,dl,houseT,tb,arr,stay);if(warn)card.append(warn);if(budWarn)card.append(budWarn);card.append(links,vote,voters);el.append(card);
   });
 }
 
