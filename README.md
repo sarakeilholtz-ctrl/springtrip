@@ -1,4 +1,4 @@
-# Mexico Trip Planner
+# Mahjong in Mexico
 
 A shared planner for five friends: mark blackout dates, find Fri–Tue weekends everyone can make, and vote on Mexico destinations.
 
