@@ -11,5 +11,12 @@ service cloud.firestore {
         && request.resource.data.blackouts.size() <= 200;
       allow delete: if false;
     }
+    match /settings/house {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(
+          ['beds', 'baths', 'maxNight', 'pool', 'hottub', 'ac', 'beach',
+           'kitchen', 'washer', 'parking', 'wifi', 'instant', 'fav']);
+      allow delete: if false;
+    }
   }
 }
