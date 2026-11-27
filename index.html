@@ -173,7 +173,7 @@ table.cost th{font-weight:700;color:var(--fg);font-size:12px;border-bottom:2px s
   <div class="hero-in">
     <span class="kicker">¡Vámonos!</span>
     <h1>Mahjong in Mexico</h1>
-    <p class="sub">Five friends, one long weekend, winter–spring 2027. Pick your name, mark the dates you can't go, and vote on places. The page finds the Friday–Tuesday weekends when all five of you are free and estimates what each person will spend.</p>
+    <p class="sub">Five friends, one long weekend, a lot of mahjong, winter–spring 2027. Pick your name, mark the dates you can't go, and vote on places. The page finds the Friday–Tuesday weekends when all five of you are free and estimates what each person will spend.</p>
     <p class="status" id="status">Connecting…</p>
   </div>
 </header>
@@ -307,6 +307,7 @@ const FEATURES=[
   {k:"hottub",label:"Hot tub",airbnb:25,bump:.05},
   {k:"ac",label:"Air conditioning",airbnb:5,bump:0},
   {k:"beach",label:"Beachfront / walk to beach",bump:.2},
+  {k:"table",label:"Big table for mahjong",bump:0},
   {k:"kitchen",label:"Full kitchen",airbnb:8,bump:0},
   {k:"washer",label:"Washer",airbnb:33,bump:0},
   {k:"parking",label:"Free parking",airbnb:9,bump:0},
@@ -563,7 +564,10 @@ function renderHouse(){
   const el=$("hChecks");el.textContent="";
   FEATURES.forEach(x=>{const l=document.createElement("label");l.className="chk";const c=document.createElement("input");c.type="checkbox";c.id="hf-"+x.k;c.checked=!!house[x.k];
     c.addEventListener("change",()=>saveHouse({[x.k]:c.checked}));l.append(c,document.createTextNode(x.label));el.append(l)});
-  $("hNote").textContent=house.beach?"Airbnb has no beachfront filter, so the link can't apply it. Check the map view in the search results.":"Bedrooms, bathrooms, amenities and your price limit are passed to the Airbnb search. Price estimates scale with house size and extras like a pool or beachfront.";
+  const tips=[];
+  if(house.beach)tips.push("Airbnb has no beachfront filter, so check the map view in the results.");
+  if(house.table)tips.push("Airbnb can't filter for a mahjong table either. Look for a big dining table or game room in the photos, and message the host to ask.");
+  $("hNote").textContent=tips.length?tips.join(" "):"Bedrooms, bathrooms, amenities and your price limit are passed to the Airbnb search. Price estimates scale with house size and extras like a pool or beachfront.";
 }
 let houseTimer=null;
 function saveHouse(patch,delay){
@@ -582,11 +586,22 @@ function renderLight(){renderWindows();renderDests();
 function renderAll(){renderHouse();renderPeople();renderWindows();renderCal();renderDests()}
 
 // ---------- fun bits ----------
+// A hanging mahjong tile: ivory face, colored back edge, one of four faces
+function tile(n){
+  const face=[
+    '<circle cx="15" cy="17" r="4.2" fill="none" stroke="#0e9f9b" stroke-width="2.4"/><circle cx="22" cy="26" r="4.2" fill="none" stroke="#e6337a" stroke-width="2.4"/><circle cx="29" cy="35" r="4.2" fill="none" stroke="#0e9f9b" stroke-width="2.4"/>',
+    '<text x="22" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#d62a3a" font-family="serif">中</text>',
+    '<rect x="15" y="13" width="4" height="12" rx="2" fill="#2f9a4a"/><rect x="25" y="13" width="4" height="12" rx="2" fill="#2f9a4a"/><rect x="15" y="28" width="4" height="12" rx="2" fill="#2f9a4a"/><rect x="25" y="28" width="4" height="12" rx="2" fill="#d62a3a"/>',
+    '<text x="22" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#2f9a4a" font-family="serif">發</text>'
+  ][n%4];
+  return '<svg class="tile" viewBox="0 0 44 58"><line x1="22" y1="0" x2="22" y2="5" stroke="rgba(42,22,64,.55)" stroke-width="1.5"/><rect x="5" y="8" width="34" height="44" rx="6" fill="#0e9f9b"/><rect x="5" y="5" width="34" height="42" rx="6" fill="#fffaf0" stroke="#2a1640" stroke-width="1.5"/>'+face+'</svg>';
+}
 (function picado(){
   const el=$("picado"),cols=["var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)"];
   const cut=["M22 14l7 9-7 9-7-9Z","M22 13a8 8 0 1 0 .01 0Zm0 4a4 4 0 1 1-.01 0Z","M14 16h16v4H14Zm0 8h16v4H14Z","M22 12l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7Z"];
   for(let i=0;i<48;i++){
     const d="M0 0H44V50l-5.5 6-5.5-6-5.5 6-5.5-6-5.5 6-5.5-6-5.5 6-5.5-6Z "+cut[i%cut.length]+" M7 6a2.5 2.5 0 1 0 .01 0Z M37 6a2.5 2.5 0 1 0 .01 0Z M8 40a2.5 2.5 0 1 0 .01 0Z M36 40a2.5 2.5 0 1 0 .01 0Z";
+    if(i%4===2){el.insertAdjacentHTML("beforeend",tile(Math.floor(i/4)));continue}
     el.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 44 58"><path fill-rule="evenodd" fill="'+cols[i%cols.length]+'" d="'+d+'"/></svg>');
   }
 })();
