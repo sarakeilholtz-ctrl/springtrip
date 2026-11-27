@@ -82,6 +82,24 @@ input:focus,select:focus{border-color:var(--accent)}
 .dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:16px;color:#fff;flex:none;border:2px solid var(--ink)}
 .person input[type=text]{font-weight:700}
 .person .meta{font-size:12.5px;color:var(--muted)}
+.people{align-items:start}
+.person{align-content:start}
+.person>*{min-width:0}
+.prefs{border-top:1.5px dashed var(--line);padding-top:8px;font-size:13px;min-width:0}
+.prefs .pf>*,.prefs label>*{min-width:0;max-width:100%}
+.prefs summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.prefs summary::-webkit-details-marker{display:none}
+.prefs summary::after{content:"+";font-family:var(--display);font-size:17px;line-height:1;color:var(--accent)}
+.prefs[open] summary::after{content:"–"}
+.prefs .sumtxt{font-weight:500;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:right}
+.prefs .pf{display:grid;gap:8px;margin-top:8px}
+.prefs label{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--muted)}
+.prefs label.inline{display:flex;align-items:center;gap:6px;color:var(--fg);font-weight:500;font-size:13px}
+.prefs input[type=checkbox]{accent-color:var(--accent);margin:0}
+.prefs select,.prefs input[type=number],.prefs input[type=text]{width:100%;min-width:0;font-weight:500}
+.prefnote{font-size:12px;color:var(--muted);font-style:italic;overflow-wrap:anywhere}
+td.over{color:var(--bad);font-weight:700}
+td.maybe{color:var(--sun);font-weight:700}
 .youpill{white-space:nowrap;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:99px;padding:3px 10px}
 
 /* windows */
@@ -253,6 +271,8 @@ window.FIREBASE_CONFIG = {
 (function(){
 "use strict";
 const HOMES={PDX:"Portland",EUG:"Eugene",BOS:"Boston"};
+const AIRLINES=["Alaska","Delta","United","American","Southwest","JetBlue","Volaris","Aeroméxico"];
+const openPrefs=new Set();
 const COLORS=["#e6337a","#0e9f9b","#e89a00","#7b4bd1","#2f80d1"];
 const DEFAULT_PEOPLE=[
   {id:"p1",name:"Friend 1",home:"PDX"},{id:"p2",name:"Friend 2",home:"PDX"},
@@ -402,7 +422,27 @@ function renderPeople(){
       const g=document.createElement("span");g.className="row";g.style.gap="6px";g.append(y,nb);row3.append(g)}
     else{const bt=document.createElement("button");bt.className="btn";bt.style.padding="3px 9px";bt.style.fontSize="12px";bt.textContent="This is me";
       bt.addEventListener("click",()=>{me=p.id;try{localStorage.setItem("trip-me",me)}catch(e){};renderAll()});row3.append(bt)}
-    card.append(row,row2,row3);el.append(card);
+    // preferences
+    const det=document.createElement("details");det.className="prefs";if(openPrefs.has(p.id))det.open=true;
+    det.addEventListener("toggle",()=>{det.open?openPrefs.add(p.id):openPrefs.delete(p.id)});
+    const sm=document.createElement("summary");const st=document.createElement("span");st.textContent="Preferences";
+    const sumtxt=document.createElement("span");sumtxt.className="sumtxt";
+    const summ=()=>{const bits=[];if(p.airline)bits.push(p.airline);if(p.nonstop)bits.push("nonstop");if(p.budget)bits.push("$"+Number(p.budget).toLocaleString());sumtxt.textContent=bits.join(" · ")};summ();
+    sm.append(st,sumtxt);
+    const pf=document.createElement("div");pf.className="pf";
+    const al=document.createElement("label");al.textContent="Preferred airline";const as=document.createElement("select");as.id="air-"+p.id;
+    as.append(new Option("No preference",""));AIRLINES.forEach(x=>as.append(new Option(x,x)));as.value=p.airline||"";
+    as.addEventListener("change",()=>{p.airline=as.value||null;summ();save(p,{airline:p.airline},0);renderDests()});al.append(as);
+    const nl=document.createElement("label");nl.className="inline";const nc=document.createElement("input");nc.type="checkbox";nc.id="ns-"+p.id;nc.checked=!!p.nonstop;
+    nc.addEventListener("change",()=>{p.nonstop=nc.checked;summ();save(p,{nonstop:p.nonstop},0);renderDests()});nl.append(nc,document.createTextNode("Nonstop flights only"));
+    const bl=document.createElement("label");bl.textContent="My trip budget (flight + house), USD";const bi=document.createElement("input");bi.type="number";bi.min="0";bi.step="100";bi.placeholder="No limit";bi.id="bud-"+p.id;bi.value=p.budget||"";
+    bi.addEventListener("input",()=>{const v=parseInt(bi.value,10);p.budget=v>0?v:null;summ();save(p,{budget:p.budget},800);renderDests()});bl.append(bi);
+    const tl=document.createElement("label");tl.textContent="Note for the group";const ti=document.createElement("input");ti.type="text";ti.maxLength=140;ti.placeholder="e.g. dental appt Saturday";ti.id="note-"+p.id;ti.value=p.note||"";
+    ti.addEventListener("input",()=>{p.note=ti.value;save(p,{note:p.note},900)});tl.append(ti);
+    pf.append(al,nl,bl,tl);det.append(sm,pf);
+    card.append(row,row2,row3);
+    if(p.note&&!det.open){const pn=document.createElement("div");pn.className="prefnote";pn.textContent="“"+p.note+"”";card.append(pn)}
+    card.append(det);el.append(card);
   });
 }
 
@@ -528,9 +568,14 @@ function renderDests(){
       mkRow(["Each person's share (÷5)",money(hEach[0],hEach[1])]));
     const tb=document.createElement("table");tb.className="cost";
     tb.append(mkHead(["Flights (round trip)","Flight","Trip total"]));
-    const f=FACTOR[w.tier];
+    const f=FACTOR[w.tier],overB=[];
     people.forEach(p=>{const fl=d.fl[p.home]||d.fl.PDX,a1=r10(fl[0]*f),a2=r10(fl[1]*f);
-      tb.append(mkRow([(p.name||"?")+" · "+p.home,money(a1,a2),money(a1+hEach[0],a2+hEach[1])]))});
+      const row=mkRow([(p.name||"?")+" · "+p.home,money(a1,a2),money(a1+hEach[0],a2+hEach[1])]);
+      if(p.budget){const tot=row.lastChild;if(a1+hEach[0]>p.budget){tot.className="mono over";tot.title="Over "+(p.name||"their")+"'s $"+p.budget.toLocaleString()+" budget";overB.push(p.name||"?")}
+        else if(a2+hEach[1]>p.budget){tot.className="mono maybe";tot.title="Could go over the $"+p.budget.toLocaleString()+" budget";}}
+      tb.append(row)});
+    let budWarn=null;
+    if(overB.length){budWarn=document.createElement("p");budWarn.className="warn";budWarn.textContent="Over budget for "+overB.join(", ")+", even at the low estimate.";}
     const stay=document.createElement("div");stay.className="muted";stay.style.fontSize="12.5px";
     stay.textContent="Trip total = flight + house share. Food, activities and dental work are extra.";
     let warn=null;
@@ -540,7 +585,10 @@ function renderDests(){
     const a=(txt,href)=>{const x=document.createElement("a");x.href=href;x.target="_blank";x.rel="noopener";x.textContent=txt;links.append(x)};
     a("Airbnb: "+houseLabel(),airbnbUrl(d,w));
     a("VRBO","https://www.vrbo.com/search?destination="+encodeURIComponent(d.name+", Mexico")+"&startDate="+w.start+"&endDate="+w.end+"&adults=5");
-    [...new Set(people.map(p=>p.home))].forEach(h=>a("Flights "+h+"→"+d.air,"https://www.google.com/travel/flights?q="+encodeURIComponent("Flights from "+h+" to "+d.air+" on "+w.start+" returning "+w.end)));
+    const seen=new Set();
+    people.forEach(p=>{const key=p.home+"|"+(p.airline||"")+"|"+(p.nonstop?1:0);if(seen.has(key))return;seen.add(key);
+      const extra=(p.nonstop?" nonstop":"")+(p.airline?" on "+p.airline:"");
+      a("Flights "+p.home+"→"+d.air+(p.airline?" · "+p.airline:"")+(p.nonstop?" · nonstop":""),"https://www.google.com/travel/flights?q="+encodeURIComponent("Flights from "+p.home+" to "+d.air+" on "+w.start+" returning "+w.end+extra))});
     // vote
     const vote=document.createElement("div");vote.className="vote";
     const p=meP();
@@ -552,7 +600,7 @@ function renderDests(){
     const voters=document.createElement("span");voters.className="voters";
     const parts=people.filter(q=>q.votes?.[d.id]!=null).map(q=>(q.name||"?")+": "+["pass","would go","love"][q.votes[d.id]]);
     voters.textContent=parts.length?parts.join(" · "):"No votes yet";
-    card.append(top,why,dl,houseT,tb,stay);if(warn)card.append(warn);card.append(links,vote,voters);el.append(card);
+    card.append(top,why,dl,houseT,tb,stay);if(warn)card.append(warn);if(budWarn)card.append(budWarn);card.append(links,vote,voters);el.append(card);
   });
 }
 
@@ -645,7 +693,7 @@ setStatus(["Loading the group's dates…"]);
     const next=snap.docs.map(s=>{const d=s.data()||{};const local=pending[s.id]||{};
       return Object.assign({id:s.id,name:"",home:"PDX",blackouts:[],votes:{}},d,local)}).sort((a,b)=>a.id<b.id?-1:1);
     people=next;
-    if(focused&&focused.startsWith("name-")){renderWindows();renderCal();renderDests()}else renderAll();
+    if(focused&&/^(name|note|bud|air|ns|home)-/.test(focused)){renderWindows();renderCal();renderDests()}else renderAll();
     const allFree=scoreWindows().filter(w=>w.free.length===people.length).length;
     setStatus(["Saved for everyone. ",b(allFree+" weekend"+(allFree===1?"":"s")+" work for all "+people.length+" of you"),"."]);
   },err=>{clearTimeout(timer);setStatus(["Couldn't load the group's data. ",b("Reload the page to try again.")])});
