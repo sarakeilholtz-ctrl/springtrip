@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mexico Trip Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one column of working sections — people, best weekends, blackout calendar, destinations — each a band on a cool sea-glass ground */
+:root{
+  --bg:#eef4f3; --panel:#ffffff; --fg:#12262b; --muted:#55696d; --line:#d3e0de;
+  --accent:#0d6b6b; --accent-soft:#d5ecea; --sun:#d99211; --sun-soft:#fbefd6;
+  --good:#2c8248; --good-soft:#dcf0e2; --bad:#b9432f; --bad-soft:#f7e0db;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1719; --panel:#152326; --fg:#e4efed; --muted:#93a8ab; --line:#26393c;
+  --accent:#4fc0b6; --accent-soft:#183b3b; --sun:#f0b443; --sun-soft:#3a2e15;
+  --good:#5cc27c; --good-soft:#173322; --bad:#ec7a64; --bad-soft:#3b1f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1719; --panel:#152326; --fg:#e4efed; --muted:#93a8ab; --line:#26393c;
+  --accent:#4fc0b6; --accent-soft:#183b3b; --sun:#f0b443; --sun-soft:#3a2e15;
+  --good:#5cc27c; --good-soft:#173322; --bad:#ec7a64; --bad-soft:#3b1f1a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:36px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:800}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{display:grid;gap:10px}
+header .sub{max-width:64ch;color:var(--muted)}
+.status{font-size:13px;color:var(--muted)}
+.status b{color:var(--fg)}
+section{display:grid;gap:14px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+input[type=text],input[type=date],select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 9px;min-width:0}
+
+/* people */
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.person{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left}
+.person.me{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.person .row{display:flex;gap:8px;align-items:center}
+.dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff;flex:none}
+.person input[type=text]{width:100%;font-weight:600}
+.person .meta{font-size:12px;color:var(--muted)}
+.youpill{font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:2px 8px}
+
+/* windows */
+.windows{display:grid;gap:6px}
+.win{display:grid;grid-template-columns:minmax(150px,1.2fr) auto minmax(0,2fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left;width:100%}
+.win.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.win.allfree .wdate{color:var(--good)}
+.wdate{font-weight:600}
+.avail{display:flex;gap:4px}
+.avail span{width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:600;display:grid;place-items:center}
+.avail .free{color:#fff}
+.avail .busy{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11.5px;font-weight:500;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.tag.good{background:var(--good-soft);color:var(--good)}
+.tag.warn{background:var(--sun-soft);color:var(--sun)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.tag.info{background:var(--accent-soft);color:var(--accent)}
+.count{font-size:13px;font-weight:600;white-space:nowrap}
+@media (max-width:640px){.win{grid-template-columns:1fr auto}.win .tags{grid-column:1/-1}.win .count{display:none}}
+
+/* calendar */
+.cal-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.month h3{font-size:15px;margin-bottom:6px}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow{font-size:10.5px;color:var(--muted);text-align:center;letter-spacing:.04em}
+.day{position:relative;aspect-ratio:1;max-width:100%;border:1px solid transparent;border-radius:6px;background:var(--bg);font-size:12px;font-family:var(--mono);display:grid;place-items:center;padding:0}
+.day.tripday{background:var(--accent-soft)}
+.day.blk{background:var(--bad);color:#fff;border-color:var(--bad)}
+.day.past{opacity:.35;cursor:default}
+.day .others{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:1px}
+.day .others i{width:4px;height:4px;border-radius:50%}
+.day.hol::after{content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--sun)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* destinations */
+.dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.dest{display:grid;gap:10px;align-content:start;min-width:0}
+.dest .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.rank{font-family:var(--display);font-weight:800;font-size:13px;color:var(--accent);white-space:nowrap}
+.facts{display:grid;gap:6px;font-size:13.5px}
+.facts div{display:grid;grid-template-columns:74px 1fr;gap:8px}
+.facts dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.facts dd{margin:0}
+table.cost{width:100%;border-collapse:collapse;font-size:13px}
+table.cost td,table.cost th{padding:4px 0;border-bottom:1px solid var(--line);text-align:left}
+table.cost th{font-weight:500;color:var(--muted);font-size:11.5px}
+table.cost td:last-child,table.cost th:last-child{text-align:right}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links a{font-size:12.5px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.links a:hover{border-color:var(--accent)}
+.vote{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.vote button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;font-size:13px}
+.vote button[aria-pressed="true"].v2{background:var(--good);border-color:var(--good);color:#fff}
+.vote button[aria-pressed="true"].v1{background:var(--sun);border-color:var(--sun);color:#fff}
+.vote button[aria-pressed="true"].v0{background:var(--bad);border-color:var(--bad);color:#fff}
+.voters{font-size:12px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);max-width:75ch}
+.callout{border-left:3px solid var(--sun);padding:10px 14px;background:var(--sun-soft);border-radius:0 8px 8px 0;font-size:13.5px;display:grid;gap:4px}
+.callout b{color:var(--fg)}
+@media (prefers-reduced-motion:no-preference){.win,.day,.btn{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Five friends · one long weekend · winter–spring 2027</div>
+    <h1>Mexico Trip Planner</h1>
+    <p class="sub">Pick your name, mark the dates you can't go, and vote on places. The page finds the Friday–Tuesday weekends when all five of you are free and gives a rough cost for each person, based on where they fly from.</p>
+    <p class="status" id="status">Connecting…</p>
+  </header>
+
+  <section>
+    <div class="sec-head"><h2>Who's coming</h2><span class="muted" style="font-size:13px">Tap your card so your edits go under your name. You can rename anyone.</span></div>
+    <div class="people" id="people"></div>
+    <div id="setup" hidden><button class="btn primary" id="setupBtn">Add the five of us</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Best weekends</h2><span class="muted" style="font-size:13px">Fri → Tue, 4 nights. Best options first. Tap one to price it.</span></div>
+    <div class="windows" id="windows"></div>
+    <button class="btn" id="moreWin" style="justify-self:start">Show all weekends</button>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Blackout dates</h2><span class="muted" style="font-size:13px" id="calWho"></span></div>
+    <div class="panel" style="display:grid;gap:14px">
+      <div class="cal-tools">
+        <span style="font-size:13px;font-weight:500">Block a range:</span>
+        <input type="date" id="rFrom" min="2027-01-01" max="2027-06-05" aria-label="From">
+        <span class="muted">to</span>
+        <input type="date" id="rTo" min="2027-01-01" max="2027-06-05" aria-label="To">
+        <button class="btn" id="rBlock">Block</button>
+        <button class="btn" id="rClear">Unblock</button>
+      </div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--bad)"></i>You can't go</span>
+        <span><i class="sw" style="background:var(--accent-soft)"></i>Fri–Tue trip days</span>
+        <span><i class="sw" style="background:var(--muted);border-radius:50%;width:6px;height:6px"></i>Someone else is busy</span>
+        <span><i class="sw" style="background:var(--sun);border-radius:50%;width:6px;height:6px"></i>Federal holiday</span>
+      </div>
+      <div class="months" id="months"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Where to go</h2><span class="muted" style="font-size:13px" id="destFor"></span></div>
+    <div class="callout">
+      <b>Planning around the dental work</b>
+      <span>Book a clinic consult before you buy flights and send them X-rays ahead of time. Cleanings, fillings and same-day crowns fit in a 4-night trip. Implants and regular crowns usually need a second visit weeks later. Schedule the appointment for Friday afternoon or Saturday so there are a couple of days to recover before flying home.</span>
+    </div>
+    <div class="dests" id="dests"></div>
+    <p class="note">Prices are rough ranges for planning: round-trip economy flights and a 3-bedroom Airbnb split five ways. They are not live quotes. Use the Flights and Airbnb links to see real prices for the weekend you picked. Nonstop routes change by season, so check them there as well.</p>
+  </section>
+</div>
+
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBV47Pz_FjwCl35qGkPMVdFbFf607TtIVM",
+  authDomain: "spring-trip-a035d.firebaseapp.com",
+  projectId: "spring-trip-a035d",
+  storageBucket: "spring-trip-a035d.firebasestorage.app",
+  messagingSenderId: "344577733670",
+  appId: "1:344577733670:web:69c68c6eb3a2608143e2e7"
+};
+</script>
+<script>
+(function(){
+"use strict";
+const HOMES={PDX:"Portland",EUG:"Eugene",BOS:"Massachusetts"};
+const COLORS=["#0d6b6b","#c5631d","#6a4bb5","#2c7fb8","#b03a69"];
+const DEFAULT_PEOPLE=[
+  {id:"p1",name:"Friend 1",home:"PDX"},{id:"p2",name:"Friend 2",home:"PDX"},
+  {id:"p3",name:"Friend 3",home:"PDX"},{id:"p4",name:"Friend 4",home:"EUG"},
+  {id:"p5",name:"Friend 5",home:"BOS"}];
+
+// Destinations: flight ranges are round-trip USD by home airport; stay = 3BR nightly USD
+const DESTS=[
+ {id:"pvr",name:"Puerto Vallarta",region:"Jalisco · Pacific coast",air:"PVR",slug:"Puerto-Vallarta--Jalisco--Mexico",
+  why:"Easiest all-round pick. Beach town with walkable old town (Zona Romántica), lots of large Airbnbs with pools, and a big dental-tourism scene.",
+  dental:"Many clinics serve US and Canadian patients, with English-speaking staff.",
+  fly:"Alaska has flown PDX–PVR nonstop. Eugene and Boston usually need one stop.",
+  weather:"Dry and about 80°F from December to April.",
+  fl:{PDX:[350,560],EUG:[450,700],BOS:[450,720]},stay:[260,460]},
+ {id:"tij",name:"Tijuana + Rosarito",region:"Baja California · via San Diego",air:"SAN",slug:"Rosarito--Baja-California--Mexico",
+  why:"Usually the cheapest trip. Fly into San Diego and cross the border. Stay in a beach house in Rosarito, eat in Tijuana, and take a day trip to Valle de Guadalupe wine country.",
+  dental:"Tijuana is one of the biggest dental-tourism cities in Mexico. Clinics are minutes from the border.",
+  fly:"PDX–SAN and BOS–SAN are short and often nonstop. Use the Cross Border Xpress bridge or a shuttle across.",
+  weather:"Mild, 60s–70s°F. Too cool for swimming before May.",
+  fl:{PDX:[150,320],EUG:[250,460],BOS:[260,480]},stay:[160,320]},
+ {id:"cun",name:"Playa del Carmen",region:"Quintana Roo · Caribbean",air:"CUN",slug:"Playa-del-Carmen--Quintana-Roo--Mexico",
+  why:"Turquoise water, cenotes and Tulum ruins nearby. Best flights for the Massachusetts friend. A long day of travel from Oregon.",
+  dental:"Cancún and Playa have clinics for visitors. There are fewer than in Tijuana or Vallarta.",
+  fly:"Boston has nonstop flights to Cancún. From Oregon expect one stop.",
+  weather:"Warm and about 82°F. Seaweed (sargassum) can show up from April onward.",
+  fl:{PDX:[400,650],EUG:[500,780],BOS:[300,520]},stay:[220,420]},
+ {id:"gdl",name:"Guadalajara + Lake Chapala",region:"Jalisco · highlands",air:"GDL",slug:"Guadalajara--Jalisco--Mexico",
+  why:"A city trip with great food and mariachi. Day trips to the town of Tequila and to Lake Chapala. Airbnbs here are cheap.",
+  dental:"A major medical and dental hub with lower prices than the beach towns.",
+  fly:"Volaris has flown PDX–GDL nonstop. Others connect through LAX or Mexico City.",
+  weather:"Sunny and about 75°F, with cool evenings.",
+  fl:{PDX:[330,560],EUG:[440,680],BOS:[400,660]},stay:[120,260]},
+ {id:"mex",name:"Mexico City",region:"CDMX · central",air:"MEX",slug:"Mexico-City--CDMX--Mexico",
+  why:"Museums, markets, Roma and Condesa neighborhoods, and a day trip to the Teotihuacán pyramids. Lots of value for the money. No beach.",
+  dental:"Lots of highly trained dentists at local prices. Check reviews and credentials.",
+  fly:"Boston has nonstop flights. From Oregon expect one stop.",
+  weather:"Dry and 70s°F during the day, cold at night. The city is at 7,300 ft.",
+  fl:{PDX:[400,650],EUG:[500,760],BOS:[330,580]},stay:[150,300]},
+ {id:"sjd",name:"Los Cabos",region:"Baja California Sur",air:"SJD",slug:"Cabo-San-Lucas--Baja-California-Sur--Mexico",
+  why:"Splurge option. Dramatic coastline, whale watching January to March, and villas with ocean views.",
+  dental:"There are some clinics, but fewer than elsewhere. Get dental work in Tijuana or Vallarta instead.",
+  fly:"Alaska has flown PDX–SJD nonstop. Boston usually needs one stop.",
+  weather:"Dry and about 78°F. Beaches can have rough surf.",
+  fl:{PDX:[400,660],EUG:[500,780],BOS:[460,760]},stay:[380,720]}
+];
+
+const PEAK={"2027-02-12":"Presidents' Day week","2027-03-12":"Spring break","2027-03-19":"Spring break + Semana Santa","2027-03-26":"Easter week"};
+const VALUE={"2027-01-08":1,"2027-01-22":1,"2027-01-29":1,"2027-04-09":1,"2027-04-16":1,"2027-04-23":1,"2027-04-30":1,"2027-05-07":1,"2027-05-14":1,"2027-05-21":1};
+const HOLIDAYS={"2027-01-18":"MLK Day","2027-02-15":"Presidents' Day","2027-05-31":"Memorial Day"};
+
+// ---------- dates ----------
+const iso=d=>d.toISOString().slice(0,10);
+const D=s=>new Date(s+"T00:00:00Z");
+const addDays=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const fmt=(s,o)=>D(s).toLocaleDateString("en-US",Object.assign({timeZone:"UTC"},o));
+const TODAY=iso(new Date(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())));
+const WINDOWS=[];
+for(let f="2027-01-08";f<="2027-05-28";f=addDays(f,7)){
+  const days=[0,1,2,3,4].map(i=>addDays(f,i));
+  const hol=days.map(d=>HOLIDAYS[d]).find(Boolean)||null;
+  const pto=3-(hol?1:0); // Fri, Mon, Tue minus a holiday Monday
+  const tier=PEAK[f]?"peak":VALUE[f]?"value":"normal";
+  WINDOWS.push({start:f,end:days[4],days,hol,pto,tier,peakName:PEAK[f]||null});
+}
+const FACTOR={peak:1.3,normal:1,value:.88};
+
+// ---------- state ----------
+let people=DEFAULT_PEOPLE.map(p=>({...p,blackouts:[],votes:{}}));
+let live=false, db=null, me=null, selWin=null, showAll=false;
+try{me=localStorage.getItem("trip-me")}catch(e){}
+const $=id=>document.getElementById(id);
+const color=i=>COLORS[i%COLORS.length];
+const initial=n=>(String(n||"?").trim()[0]||"?").toUpperCase();
+const pIndex=id=>people.findIndex(p=>p.id===id);
+const meP=()=>people.find(p=>p.id===me)||null;
+
+function setStatus(html){$("status").textContent="";$("status").append(...html)}
+function b(t){const e=document.createElement("b");e.textContent=t;return e}
+
+// ---------- saving ----------
+const pending={};
+function save(p,fields,delay){
+  if(!live){return}
+  pending[p.id]=Object.assign(pending[p.id]||{},fields);
+  clearTimeout(pending[p.id]._t);
+  const t=setTimeout(async()=>{
+    const data=pending[p.id];delete pending[p.id];delete data._t;
+    try{await db.doc("people/"+p.id).update(data)}
+    catch(e){setStatus(["Couldn't save that change. ",b(e&&e.code==="permission-denied"?"The database refused the change. Check the Firestore rules.":"Check your connection and try again.")])}
+  },delay??500);
+  pending[p.id]._t=t;
+}
+
+// ---------- availability ----------
+function freeFor(w,p){const s=new Set(p.blackouts||[]);return !w.days.some(d=>s.has(d))}
+function scoreWindows(){
+  return WINDOWS.filter(w=>w.end>=TODAY).map(w=>{
+    const free=people.filter(p=>freeFor(w,p));
+    return {...w,free,freeIds:new Set(free.map(p=>p.id))};
+  }).sort((a,b)=>(b.free.length-a.free.length)||(a.pto-b.pto)||(FACTOR[a.tier]-FACTOR[b.tier])||(a.start<b.start?-1:1));
+}
+
+// ---------- render: people ----------
+function renderPeople(){
+  const el=$("people");el.textContent="";
+  people.forEach((p,i)=>{
+    const card=document.createElement("div");card.className="person"+(p.id===me?" me":"");
+    const row=document.createElement("div");row.className="row";
+    const dot=document.createElement("span");dot.className="dot";dot.style.background=color(i);dot.textContent=initial(p.name);
+    const name=document.createElement("input");name.type="text";name.value=p.name||"";name.id="name-"+p.id;name.setAttribute("aria-label","Name");
+    name.addEventListener("input",()=>{p.name=name.value;dot.textContent=initial(p.name);save(p,{name:p.name},900);renderLight()});
+    row.append(dot,name);
+    const row2=document.createElement("div");row2.className="row";
+    const sel=document.createElement("select");sel.id="home-"+p.id;sel.setAttribute("aria-label","Flying from");
+    for(const k in HOMES){const o=document.createElement("option");o.value=k;o.textContent="from "+HOMES[k]+" ("+k+")";if(p.home===k)o.selected=true;sel.append(o)}
+    sel.addEventListener("change",()=>{p.home=sel.value;save(p,{home:p.home},0);renderDests()});
+    row2.append(sel);
+    const row3=document.createElement("div");row3.className="row";row3.style.justifyContent="space-between";
+    const meta=document.createElement("span");meta.className="meta";
+    const n=(p.blackouts||[]).filter(d=>d>=TODAY).length;meta.textContent=n?n+" blackout day"+(n>1?"s":""):"No blackouts yet";
+    row3.append(meta);
+    if(p.id===me){const y=document.createElement("span");y.className="youpill";y.textContent="This is you";
+      const nb=document.createElement("button");nb.className="btn";nb.style.padding="3px 9px";nb.style.fontSize="12px";nb.textContent="Not me";
+      nb.addEventListener("click",()=>{me=null;try{localStorage.removeItem("trip-me")}catch(e){};renderAll()});
+      const g=document.createElement("span");g.className="row";g.style.gap="6px";g.append(y,nb);row3.append(g)}
+    else{const bt=document.createElement("button");bt.className="btn";bt.style.padding="3px 9px";bt.style.fontSize="12px";bt.textContent="This is me";
+      bt.addEventListener("click",()=>{me=p.id;try{localStorage.setItem("trip-me",me)}catch(e){};renderAll()});row3.append(bt)}
+    card.append(row,row2,row3);el.append(card);
+  });
+}
+
+// ---------- render: windows ----------
+function renderWindows(){
+  const el=$("windows");el.textContent="";
+  const ws=scoreWindows();
+  if(!selWin||!ws.find(w=>w.start===selWin))selWin=ws[0]?.start||null;
+  const list=showAll?ws.slice().sort((a,b)=>a.start<b.start?-1:1):ws.slice(0,6);
+  $("moreWin").textContent=showAll?"Show best 6 only":"Show all "+ws.length+" weekends by date";
+  list.forEach(w=>{
+    const all=w.free.length===people.length;
+    const btn=document.createElement("button");btn.className="win"+(all?" allfree":"")+(w.start===selWin?" sel":"");
+    btn.setAttribute("aria-pressed",w.start===selWin?"true":"false");
+    const d=document.createElement("div");
+    const t=document.createElement("div");t.className="wdate";t.textContent=fmt(w.start,{weekday:"short",month:"short",day:"numeric"})+" – "+fmt(w.end,{weekday:"short",month:"short",day:"numeric"});
+    d.append(t);
+    const av=document.createElement("div");av.className="avail";
+    people.forEach((p,i)=>{const s=document.createElement("span");const f=w.freeIds.has(p.id);s.className=f?"free":"busy";if(f)s.style.background=color(i);s.textContent=initial(p.name);s.title=(p.name||"?")+(f?" is free":" can't go");av.append(s)});
+    const tags=document.createElement("div");tags.className="tags";
+    const tag=(c,x)=>{const s=document.createElement("span");s.className="tag "+c;s.textContent=x;tags.append(s)};
+    if(all)tag("good","Everyone's free");
+    tag(w.hol?"info":"info",w.pto+" days off work"+(w.hol?" ("+w.hol+")":""));
+    if(w.tier==="peak")tag("bad",w.peakName+": higher prices");
+    if(w.tier==="value")tag("good","Lower prices");
+    const c=document.createElement("span");c.className="count mono";c.textContent=w.free.length+"/"+people.length;
+    btn.append(d,av,tags,c);
+    btn.addEventListener("click",()=>{selWin=w.start;renderWindows();renderDests();renderCal()});
+    el.append(btn);
+  });
+}
+
+// ---------- render: calendar ----------
+function renderCal(){
+  const el=$("months");el.textContent="";
+  const p=meP();
+  $("calWho").textContent=p?"Editing blackouts for "+(p.name||"you")+". Tap days to mark them.":"Tap your card above first to mark your own dates.";
+  const mine=new Set(p?.blackouts||[]);
+  const others={};people.forEach((q,i)=>{if(q.id===me)return;(q.blackouts||[]).forEach(d=>{(others[d]=others[d]||[]).push(i)})});
+  const trip=new Set();WINDOWS.forEach(w=>w.days.forEach(d=>trip.add(d)));
+  const sel=WINDOWS.find(w=>w.start===selWin);
+  for(let m=0;m<5;m++){
+    const box=document.createElement("div");box.className="month";
+    const first=iso(new Date(Date.UTC(2027,m,1)));
+    const h=document.createElement("h3");h.textContent=fmt(first,{month:"long",year:"numeric"});box.append(h);
+    const g=document.createElement("div");g.className="grid7";
+    ["S","M","T","W","T","F","S"].forEach(x=>{const s=document.createElement("div");s.className="dow";s.textContent=x;g.append(s)});
+    const lead=D(first).getUTCDay();for(let i=0;i<lead;i++)g.append(document.createElement("div"));
+    const dim=new Date(Date.UTC(2027,m+1,0)).getUTCDate();
+    for(let day=1;day<=dim;day++){
+      const ds=iso(new Date(Date.UTC(2027,m,day)));
+      const c=document.createElement("button");c.className="day";c.textContent=day;
+      const dow=D(ds).getUTCDay();
+      if(trip.has(ds)&&!(dow===3||dow===4))c.classList.add("tripday");
+      if(sel&&sel.days.includes(ds))c.style.borderColor="var(--accent)";
+      if(HOLIDAYS[ds]){c.classList.add("hol");c.title=HOLIDAYS[ds]}
+      if(mine.has(ds))c.classList.add("blk");
+      if(ds<TODAY){c.classList.add("past");c.disabled=true}
+      if(others[ds]){const o=document.createElement("span");o.className="others";others[ds].forEach(i=>{const x=document.createElement("i");x.style.background=color(i);o.append(x)});c.append(o);
+        c.title=(c.title?c.title+" · ":"")+"Busy: "+others[ds].map(i=>people[i].name||"?").join(", ")}
+      c.setAttribute("aria-label",fmt(ds,{weekday:"long",month:"long",day:"numeric"})+(mine.has(ds)?", blocked":""));
+      c.addEventListener("click",()=>{const q=meP();if(!q){$("people").scrollIntoView({behavior:"smooth"});return}
+        const s=new Set(q.blackouts||[]);s.has(ds)?s.delete(ds):s.add(ds);q.blackouts=[...s].sort();save(q,{blackouts:q.blackouts});renderAll()});
+      g.append(c);
+    }
+    box.append(g);el.append(box);
+  }
+}
+function rangeEdit(block){
+  const q=meP();if(!q){$("people").scrollIntoView({behavior:"smooth"});return}
+  let a=$("rFrom").value,z=$("rTo").value||a;if(!a)return;if(z<a)[a,z]=[z,a];
+  const s=new Set(q.blackouts||[]);
+  for(let d=a;d<=z;d=addDays(d,1)){block?s.add(d):s.delete(d)}
+  q.blackouts=[...s].sort();save(q,{blackouts:q.blackouts},0);renderAll();
+}
+
+// ---------- render: destinations ----------
+function costFor(d,p,w){
+  const f=FACTOR[w.tier],fl=d.fl[p.home]||d.fl.PDX,n=4;
+  return [Math.round((fl[0]+d.stay[0]*n/5)*f/10)*10,Math.round((fl[1]+d.stay[1]*n/5)*f/10)*10];
+}
+function voteScore(d){let s=0,c=0;people.forEach(p=>{const v=p.votes?.[d.id];if(v!=null){s+=v;c++}});return {s,c}}
+function renderDests(){
+  const el=$("dests");el.textContent="";
+  const w=WINDOWS.find(x=>x.start===selWin)||WINDOWS[0];
+  $("destFor").textContent="Prices for "+fmt(w.start,{month:"short",day:"numeric"})+" – "+fmt(w.end,{month:"short",day:"numeric"})+(w.tier==="peak"?" (peak week)":"");
+  const ranked=DESTS.map(d=>({d,...voteScore(d)})).sort((a,b)=>(b.s-a.s)||(DESTS.indexOf(a.d)-DESTS.indexOf(b.d)));
+  const anyVotes=ranked.some(r=>r.c);
+  ranked.forEach((r,ri)=>{
+    const d=r.d;
+    const card=document.createElement("article");card.className="panel dest";
+    const top=document.createElement("div");top.className="top";
+    const tt=document.createElement("div");const h=document.createElement("h3");h.textContent=d.name;const rg=document.createElement("div");rg.className="muted";rg.style.fontSize="13px";rg.textContent=d.region;tt.append(h,rg);
+    const rk=document.createElement("span");rk.className="rank";rk.textContent=anyVotes?(r.s+" pts · #"+(ri+1)):"";
+    top.append(tt,rk);
+    const why=document.createElement("p");why.textContent=d.why;
+    const dl=document.createElement("dl");dl.className="facts";dl.style.margin="0";
+    [["Dental",d.dental],["Flights",d.fly],["Weather",d.weather]].forEach(([k,v])=>{const x=document.createElement("div");const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;x.append(dt,dd);dl.append(x)});
+    // cost table
+    const tb=document.createElement("table");tb.className="cost";
+    const hr=document.createElement("tr");["Per person","Flight + ⅕ of Airbnb"].forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th)});tb.append(hr);
+    let groupLo=0,groupHi=0;
+    people.forEach(p=>{const [lo,hi]=costFor(d,p,w);groupLo+=lo;groupHi+=hi;const tr=document.createElement("tr");const a=document.createElement("td");a.textContent=(p.name||"?")+" · "+p.home;const c=document.createElement("td");c.className="mono";c.textContent="$"+lo.toLocaleString()+"–"+hi.toLocaleString();tr.append(a,c);tb.append(tr)});
+    const stay=document.createElement("div");stay.className="muted";stay.style.fontSize="12.5px";
+    stay.textContent="3BR Airbnb ≈ $"+Math.round(d.stay[0]*FACTOR[w.tier])+"–"+Math.round(d.stay[1]*FACTOR[w.tier])+"/night, so $"+Math.round(d.stay[0]*FACTOR[w.tier]*4/5)+"–"+Math.round(d.stay[1]*FACTOR[w.tier]*4/5)+" each for 4 nights";
+    // links
+    const links=document.createElement("div");links.className="links";
+    const a=(txt,href)=>{const x=document.createElement("a");x.href=href;x.target="_blank";x.rel="noopener";x.textContent=txt;links.append(x)};
+    a("Airbnb, 5 guests, 3+ BR","https://www.airbnb.com/s/"+d.slug+"/homes?checkin="+w.start+"&checkout="+w.end+"&adults=5&min_bedrooms=3");
+    [...new Set(people.map(p=>p.home))].forEach(h=>a("Flights "+h+"→"+d.air,"https://www.google.com/travel/flights?q="+encodeURIComponent("Flights from "+h+" to "+d.air+" on "+w.start+" returning "+w.end)));
+    // vote
+    const vote=document.createElement("div");vote.className="vote";
+    const p=meP();
+    [["v2",2,"Love it"],["v1",1,"I'd go"],["v0",0,"Pass"]].forEach(([cls,val,lab])=>{
+      const bt=document.createElement("button");bt.className=cls;bt.textContent=lab;bt.setAttribute("aria-pressed",p&&p.votes?.[d.id]===val?"true":"false");
+      bt.disabled=!p;bt.title=p?"":"Tap your card above first";
+      bt.addEventListener("click",()=>{const q=meP();if(!q)return;q.votes=Object.assign({},q.votes);if(q.votes[d.id]===val)delete q.votes[d.id];else q.votes[d.id]=val;save(q,{votes:q.votes},0);renderDests()});
+      vote.append(bt)});
+    const voters=document.createElement("span");voters.className="voters";
+    const parts=people.filter(q=>q.votes?.[d.id]!=null).map(q=>(q.name||"?")+": "+["pass","would go","love"][q.votes[d.id]]);
+    voters.textContent=parts.length?parts.join(" · "):"No votes yet";
+    card.append(top,why,dl,tb,stay,links,vote,voters);el.append(card);
+  });
+}
+
+function renderLight(){renderWindows();renderDests();
+  // refresh calendar tooltips & names cheaply
+}
+function renderAll(){renderPeople();renderWindows();renderCal();renderDests()}
+
+// ---------- wiring ----------
+$("moreWin").addEventListener("click",()=>{showAll=!showAll;renderWindows()});
+$("rBlock").addEventListener("click",()=>rangeEdit(true));
+$("rClear").addEventListener("click",()=>rangeEdit(false));
+$("setupBtn").addEventListener("click",async()=>{
+  if(!db)return;$("setupBtn").disabled=true;
+  try{for(const p of DEFAULT_PEOPLE){await db.doc("people/"+p.id).set({name:p.name,home:p.home,blackouts:[],votes:{}})}}
+  catch(e){setStatus(["Couldn't create the group. ",b("Check the Firestore rules and try again.")]);$("setupBtn").disabled=false}
+});
+
+renderAll();
+setStatus(["Loading the group's dates…"]);
+
+(async()=>{
+  const timer=setTimeout(()=>{if(!live)setStatus(["Not connected, so changes won't be saved. ",b("Check your connection and reload.")])},10000);
+  try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.firestore()}catch(e){db=null}
+  if(!db){clearTimeout(timer);setStatus(["Couldn't reach the database, so changes won't be saved. ",b("Check your connection and reload.")]);return}
+  db.collection("people").onSnapshot(snap=>{
+    clearTimeout(timer);live=true;
+    if(snap.empty){$("setup").hidden=false;setStatus(["No one's in the group yet. Tap \"Add the five of us\" to start."]);return}
+    $("setup").hidden=true;
+    const focused=document.activeElement&&document.activeElement.id;
+    const next=snap.docs.map(s=>{const d=s.data()||{};const local=pending[s.id]||{};
+      return Object.assign({id:s.id,name:"",home:"PDX",blackouts:[],votes:{}},d,local)}).sort((a,b)=>a.id<b.id?-1:1);
+    people=next;
+    if(focused&&focused.startsWith("name-")){renderWindows();renderCal();renderDests()}else renderAll();
+    const allFree=scoreWindows().filter(w=>w.free.length===people.length).length;
+    setStatus(["Saved for everyone. ",b(allFree+" weekend"+(allFree===1?"":"s")+" work for all "+people.length+" of you"),"."]);
+  },err=>{clearTimeout(timer);setStatus(["Couldn't load the group's data. ",b("Reload the page to try again.")])});
+})();
+})();
+</script>
+
+</body>
+</html>
